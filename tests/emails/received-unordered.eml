@@ -1,0 +1,30 @@
+Return-Path: <avisos@example.com>
+Received: from relay2.example.com (relay2.example.com [192.0.2.30])
+	by mx.example.net (Postfix) with ESMTPS id 55222
+	for <cliente@example.net>; Tue, 01 Dec 2026 10:00:20 +0000
+Received: from relay1.example.com (relay1.example.com [192.0.2.20])
+	by relay2.example.com (Postfix) with ESMTP id 44110
+	for <cliente@example.net>; Tue, 01 Dec 2026 11:30:00 +0000
+Received: from sender.example.com (sender.example.com [192.0.2.10])
+	by relay1.example.com (Postfix) with ESMTP id 3311G
+	for <cliente@example.net>; Tue, 01 Dec 2026 10:00:00 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Avisos Example <avisos@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Avisos Example <avisos@example.com>
+Subject: Aviso de mantenimiento
+Date: Tue, 01 Dec 2026 10:00:00 +0000
+Message-ID: <aviso-mantenimiento@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+El sabado hay mantenimiento programado.
+
+Gracias.

@@ -1,0 +1,28 @@
+Return-Path: <compras@example.com>
+Received: from mail-out.example.com (mail-out.example.com [192.0.2.5])
+	by mx.example.net (Postfix) with ESMTPS id 4F2A1B
+	for <cliente@example.net>; Mon, 30 Nov 2026 09:12:05 +0000
+Received: from portal.example.com (portal.example.com [192.0.2.5])
+	by mail-out.example.com (Postfix) with ESMTP id 1188AF
+	for <cliente@example.net>; Mon, 30 Nov 2026 09:12:01 +0000
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+From: Compras Example <compras@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Compras Example <compras@example.com>
+Subject: Confirmacion de tu pedido 4411
+Date: Mon, 30 Nov 2026 09:12:00 +0000
+Message-ID: <4411.20261130@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Tu pedido 4411 esta confirmado. Sigue el envio en
+https://www.example.com/pedidos/4411
+
+Gracias.

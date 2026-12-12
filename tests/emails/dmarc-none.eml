@@ -1,0 +1,26 @@
+Return-Path: <boletin@example.com>
+Received: from mx-out.example.com (mx-out.example.com [192.0.2.9])
+	by mx.example.net (Postfix) with ESMTPS id 5521D
+	for <cliente@example.net>; Mon, 30 Nov 2026 13:00:10 +0000
+Received: from compose.example.com (compose.example.com [192.0.2.9])
+	by mx-out.example.com (Postfix) with ESMTP id 3311B
+	for <cliente@example.net>; Mon, 30 Nov 2026 13:00:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=none (message not signed);
+	dmarc=none header.from=example.com
+From: Boletin Example <boletin@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Boletin Example <boletin@example.com>
+Subject: Novedades de noviembre
+Date: Mon, 30 Nov 2026 13:00:00 +0000
+Message-ID: <boletin-11-2026@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Este mes hemos publicado cuatro notas nuevas.
+https://www.example.com/blog
+
+Hasta luego.

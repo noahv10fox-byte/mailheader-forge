@@ -1,0 +1,27 @@
+Return-Path: <soporte@example.com>
+Received: from mx-out.example.com (mx-out.example.com [192.0.2.9])
+	by mx.example.net (Postfix) with ESMTPS id 5521F
+	for <cliente@example.net>; Mon, 30 Nov 2026 15:00:10 +0000
+Received: from compose.example.com (compose.example.com [192.0.2.9])
+	by mx-out.example.com (Postfix) with ESMTP id 3311D
+	for <cliente@example.net>; Mon, 30 Nov 2026 15:00:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Soporte Example <soporte@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Soporte Helpdesk <soporte@example-help.com>
+Subject: Respuesta a tu consulta 7781
+Date: Mon, 30 Nov 2026 15:00:00 +0000
+Message-ID: <ticket-7781@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Hemos respondido a tu consulta 7781. Contesta a este correo si sigue abierta.
+
+Gracias.

@@ -1,0 +1,39 @@
+Return-Path: <cobros@mailer-pagos.example.net>
+Received: from unknown-relay.bulk-mailer.biz (unknown-relay.bulk-mailer.biz [198.51.100.77])
+	by mx.example.net (Postfix) with ESMTPS id 55224
+	for <cliente@example.net>; Tue, 01 Dec 2026 09:00:10 +0000
+Received: from smtp.bulk-mailer.biz (smtp.bulk-mailer.biz [198.51.100.76])
+	by unknown-relay.bulk-mailer.biz (Postfix) with ESMTP id 3311I
+	for <cliente@example.net>; Tue, 01 Dec 2026 09:00:05 +0000
+Received-SPF: Fail (protection: domain of example.com does not designate 198.51.100.77 as permitted sender) client-ip=198.51.100.77; envelope-from=cobros@mailer-pagos.example.net; helo=bulk-mailer.biz;
+Authentication-Results: mx.example.net;
+	spf=fail smtp.mailfrom=mailer-pagos.example.net;
+	dkim=pass header.d=mailer-pagos.example.net;
+	dmarc=fail header.from=example.com
+From: Cobros Example <cobros@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Cobros Example <cobros@example.com>
+Subject: Tu factura esta vencida, paga hoy
+Date: Tue, 01 Dec 2026 09:00:00 +0000
+Message-ID: <cobro-urgente@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY-pago"
+
+--BOUNDARY-pago
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Tu factura esta vencida. Paga aqui para evitar recargos:
+
+http://exampel.com/pagar?id=4411
+
+Adjuntamos la factura.
+
+--BOUNDARY-pago
+Content-Type: application/octet-stream; name="factura.pdf.exe"
+Content-Disposition: attachment; filename="factura.pdf.exe"
+Content-Transfer-Encoding: 7bit
+
+MZ este no es un ejecutable real, solo un fichero de prueba.
+--BOUNDARY-pago--

@@ -1,0 +1,25 @@
+Return-Path: <promo@example.com>
+Received-SPF: Fail (protection: domain of example.com does not designate 198.51.100.77 as permitted sender) client-ip=198.51.100.77; envelope-from=promo@example.com; helo=bulk-mailer.biz;
+Received: from unknown-relay.bulk-mailer.biz (unknown-relay.bulk-mailer.biz [198.51.100.77])
+	by mx.example.net (Postfix) with ESMTP id 8899AA
+	for <cliente@example.net>; Tue, 01 Dec 2026 08:00:10 +0000
+Authentication-Results: mx.example.net;
+	spf=fail smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Example Promos <promo@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Example Promos <promo@example.com>
+Subject: Oferta de diciembre
+Date: Tue, 01 Dec 2026 08:00:00 +0000
+Message-ID: <promo-991.20261201@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Mira la oferta en https://www.example.com/ofertas
+
+Un saludo.
