@@ -1,10 +1,11 @@
-"""Enlaces del cuerpo: dominios parecidos a los oficiales."""
+"""Enlaces del cuerpo: dominios parecidos, usuarios en la URL y hosts con IP."""
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from email.message import Message
-from typing import Final
+from typing import Final, NamedTuple
 from urllib.parse import urlsplit
 
 from .domains import (
@@ -20,6 +21,13 @@ _SCHEME_RE: Final = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 _HOSTLIKE_RE: Final = re.compile(r"^[\w-]+(\.[\w-]+)+", re.IGNORECASE)
 _TRAILING: Final = ").,;:!?'\"»”"
 MAX_LINKS: Final = 200
+
+
+class _HostInfo(NamedTuple):
+    host: str
+    domain: str
+    userinfo: str
+    is_ip: bool
 
 
 def collect(msg: Message) -> tuple[Link, ...]:
@@ -45,8 +53,16 @@ def collect(msg: Message) -> tuple[Link, ...]:
 
     links: list[Link] = []
     for url in urls[:MAX_LINKS]:
-        host, domain = _host(url)
-        links.append(Link(url=url, host=host, domain=domain))
+        info = _host(url)
+        links.append(
+            Link(
+                url=url,
+                host=info.host,
+                domain=info.domain,
+                userinfo=info.userinfo,
+                is_ip=info.is_ip,
+            )
+        )
     return tuple(links)
 
 
@@ -81,38 +97,69 @@ def _clean(raw: str) -> str:
     return value
 
 
-def _host(url: str) -> tuple[str, str]:
+def _host(url: str) -> _HostInfo:
     try:
-        host = urlsplit(url).hostname or ""
+        parts = urlsplit(url)
+        host = (parts.hostname or "").strip().lower().rstrip(".")
+        userinfo = parts.username or ""
+        if parts.password:
+            userinfo = f"{userinfo}:{parts.password}"
     except ValueError:
-        return "", ""
-    host = host.strip().lower().rstrip(".")
+        return _HostInfo("", "", "", False)
+
+    if not host:
+        return _HostInfo("", "", userinfo, False)
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return _HostInfo(host, "", userinfo, True)
     if "." not in host:
-        return host, ""
-    return host, base_domain(host)
+        return _HostInfo(host, "", userinfo, False)
+    return _HostInfo(host, base_domain(host), userinfo, False)
 
 
 def findings(links: tuple[Link, ...], official_domain: str) -> list[Finding]:
-    """Un motivo por host que se parece al dominio oficial del remitente."""
+    """Un motivo por host raro o parecido al dominio oficial del remitente."""
     official = base_domain(official_domain)
-    if not official:
-        return []
 
     result: list[Finding] = []
     seen: set[str] = set()
     for link in links:
-        if not link.host or not link.domain or link.domain == official:
+        if not link.host:
             continue
-        if link.domain in seen:
+        key = f"{link.userinfo}@{link.host}" if link.userinfo else link.host
+        if key in seen:
             continue
         finding = _check(link, official)
         if finding is not None:
-            seen.add(link.domain)
+            seen.add(key)
             result.append(finding)
     return result
 
 
 def _check(link: Link, official: str) -> Finding | None:
+    if link.userinfo:
+        return Finding(
+            code="LINK_USERINFO_DECEPTION",
+            message=(
+                f"El enlace muestra '{link.userinfo}' delante de la arroba, pero el host real "
+                f"es {link.host}."
+            ),
+            detail=link.url,
+        )
+    if link.is_ip:
+        return Finding(
+            code="LINK_IP_ADDRESS",
+            message=(
+                f"El enlace usa la IP {link.host} en vez de un dominio: no se puede comparar "
+                "con el remitente."
+            ),
+            detail=link.url,
+        )
+    if not official or not link.domain or link.domain == official:
+        return None
     if f".{official}." in f".{link.host}.":
         return Finding(
             code="LINK_DECEPTIVE_SUBDOMAIN",
@@ -125,7 +172,7 @@ def _check(link: Link, official: str) -> Finding | None:
     if looks_like_homoglyph(link.domain, official):
         return Finding(
             code="LINK_HOMOGLYPH",
-            message=(f"El enlace {link.host} imita {official} con digitos o letras parecidas."),
+            message=f"El enlace {link.host} imita {official} con digitos o letras parecidas.",
             detail=link.url,
         )
     if looks_like_typosquat(link.domain, official):

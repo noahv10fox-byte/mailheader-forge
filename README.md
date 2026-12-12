@@ -24,20 +24,30 @@ PYTHONPATH=src python -m mailheader_forge analyze correo.eml
 ## Uso
 
 ```bash
-mailheader-forge analyze <correo.eml>              # texto legible
-mailheader-forge analyze <correo.eml> --format json # objeto JSON estable
+mailheader-forge analyze <correo.eml>                 # texto legible
+mailheader-forge analyze <correo.eml> --format json   # objeto JSON estable
+cat correo.eml | mailheader-forge analyze -           # leer de stdin
+mailheader-forge analyze <correo.eml> --min-verdict sospechoso
 mailheader-forge --version
 ```
+
+`--min-verdict` decide desde que veredicto el codigo de salida es 1. Por defecto es
+`malicioso`, asi que `sospechoso` sale con 0. Con `--min-verdict sospechoso`, tanto
+`sospechoso` como `malicioso` salen con 1. El valor elegido aparece en la salida de texto
+(`Falla desde: ...`) y en el JSON (`fail_from`).
 
 Codigos de salida:
 
 | Codigo | Significado |
 | --- | --- |
-| 0 | `limpio` o `sospechoso` |
-| 1 | `malicioso` |
-| 2 | fichero ilegible, vacio, demasiado grande o que no es un `.eml` |
+| 0 | `limpio`, y tambien `sospechoso` con el `--min-verdict` por defecto |
+| 1 | el veredicto llega al minimo pedido (por defecto `malicioso`) |
+| 2 | error: fichero ilegible, vacio, con bytes NUL, de mas de 40 MB, directorio o que no es un `.eml` |
 
 Los errores van a stderr como `mailheader-forge: error: ...`, sin traza de Python.
+Ejemplos de mensaje: `<ruta>: no existe`, `<ruta>: es un directorio, no un fichero .eml`,
+`<ruta>: el fichero esta vacio`, `<ruta>: contiene bytes NUL, no parece un correo de texto`,
+`<stdin>: el fichero esta vacio`.
 
 ## Ejemplo: correo limpio
 
@@ -68,6 +78,7 @@ $ mailheader-forge analyze tests/emails/clean.eml
 mailheader-forge 0.1.0
 Archivo: tests/emails/clean.eml
 Veredicto: limpio (0 puntos; sospechoso desde 20, malicioso desde 70)
+Falla desde: malicioso (exit 1)
 Autenticacion: SPF=pass DKIM=pass DMARC=pass
 From: Compras Example <compras@example.com>
 Return-Path: compras@example.com
@@ -90,6 +101,7 @@ Salida JSON (`--format json`):
   "verdict": "limpio",
   "score": 0,
   "exit_code": 0,
+  "fail_from": "malicioso",
   "thresholds": {
     "suspicious": 20,
     "malicious": 70
@@ -120,13 +132,15 @@ Salida JSON (`--format json`):
         "index": 1,
         "from_host": "mail-out.example.com",
         "by_host": "mx.example.net",
-        "date": "2026-11-30T09:12:05+00:00"
+        "date": "2026-11-30T09:12:05+00:00",
+        "date_error": null
       },
       {
         "index": 2,
         "from_host": "portal.example.com",
         "by_host": "mail-out.example.com",
-        "date": "2026-11-30T09:12:01+00:00"
+        "date": "2026-11-30T09:12:01+00:00",
+        "date_error": null
       }
     ]
   },
@@ -135,7 +149,9 @@ Salida JSON (`--format json`):
     {
       "url": "https://www.example.com/pedidos/4411",
       "host": "www.example.com",
-      "domain": "example.com"
+      "domain": "example.com",
+      "userinfo": "",
+      "is_ip": false
     }
   ],
   "findings": []
@@ -154,6 +170,7 @@ $ mailheader-forge analyze tests/emails/malicious-combo.eml
 mailheader-forge 0.1.0
 Archivo: tests/emails/malicious-combo.eml
 Veredicto: malicioso (220 puntos; sospechoso desde 20, malicioso desde 70)
+Falla desde: malicioso (exit 1)
 Autenticacion: SPF=fail DKIM=pass DMARC=fail
 From: Cobros Example <cobros@example.com>
 Return-Path: cobros@mailer-pagos.example.net
@@ -172,7 +189,7 @@ Motivos:
     detalle: http://exampel.com/pagar?id=4411
 ```
 
-Salida JSON (recortada a los campos que cambian):
+Salida JSON (recortada a los campos que cambian; el resto es igual que en el ejemplo limpio):
 
 ```json
 {
@@ -183,6 +200,7 @@ Salida JSON (recortada a los campos que cambian):
   "verdict": "malicioso",
   "score": 220,
   "exit_code": 1,
+  "fail_from": "malicioso",
   "thresholds": {"suspicious": 20, "malicious": 70},
   "authentication": {"spf": "fail", "dkim": "pass", "dmarc": "fail", "sources": ["Authentication-Results", "Received-SPF"]},
   "identity": {
@@ -194,9 +212,11 @@ Salida JSON (recortada a los campos que cambian):
   },
   "received": {"hop_count": 2, "hops": []},
   "attachments": [
-    {"filename": "factura.pdf.exe", "content_type": "application/octet-stream", "size": 60, "members": []}
+    {"filename": "factura.pdf.exe", "content_type": "application/octet-stream", "size": 60, "members": [], "members_known": true}
   ],
-  "links": [{"url": "http://exampel.com/pagar?id=4411", "host": "exampel.com", "domain": "exampel.com"}],
+  "links": [
+    {"url": "http://exampel.com/pagar?id=4411", "host": "exampel.com", "domain": "exampel.com", "userinfo": "", "is_ip": false}
+  ],
   "findings": [
     {"code": "AUTH_SPF_FAIL", "weight": 35, "severity": "media", "message": "SPF: la IP del remitente no esta autorizada por el dominio (fail).", "detail": null},
     {"code": "AUTH_DMARC_FAIL", "weight": 45, "severity": "alta", "message": "DMARC: el mensaje no supera la politica del dominio (fail).", "detail": null},
@@ -209,49 +229,109 @@ Salida JSON (recortada a los campos que cambian):
 ```
 
 Con `--format json` la salida completa incluye siempre todas las claves: `schema_version`,
-`tool`, `version`, `file`, `verdict`, `score`, `exit_code`, `thresholds`, `authentication`,
-`identity`, `received`, `attachments`, `links` y `findings`.
+`tool`, `version`, `file`, `verdict`, `score`, `exit_code`, `fail_from`, `thresholds`,
+`authentication`, `identity`, `received`, `attachments`, `links` y `findings`.
 
-## Que comprueba y con que peso
+## Motivos, peso y significado
 
-Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70.
+Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fila es un motivo.
 
-| Comprobacion | Codigo | Peso |
+| Codigo | Peso | Que significa |
 | --- | --- | --- |
-| SPF `fail` | `AUTH_SPF_FAIL` | 35 |
-| SPF `softfail` | `AUTH_SPF_SOFTFAIL` | 15 |
-| SPF `permerror` | `AUTH_SPF_PERMERROR` | 20 |
-| SPF `none`, `neutral`, `temperror` o ausente | `AUTH_SPF_NONE` / `AUTH_SPF_NEUTRAL` / `AUTH_SPF_TEMPERROR` / `AUTH_SPF_MISSING` | 10 |
-| DKIM `fail` | `AUTH_DKIM_FAIL` | 25 |
-| DKIM `permerror` | `AUTH_DKIM_PERMERROR` | 15 |
-| DKIM `none` o ausente | `AUTH_DKIM_NONE` / `AUTH_DKIM_MISSING` | 10 |
-| DKIM `neutral` o `temperror` | `AUTH_DKIM_NEUTRAL` / `AUTH_DKIM_TEMPERROR` | 5 |
-| DMARC `fail` | `AUTH_DMARC_FAIL` | 45 |
-| DMARC `permerror` | `AUTH_DMARC_PERMERROR` | 20 |
-| DMARC `none` | `AUTH_DMARC_NONE` | 15 |
-| DMARC `neutral` o `temperror` | `AUTH_DMARC_NEUTRAL` / `AUTH_DMARC_TEMPERROR` | 10 |
-| DMARC ausente | `AUTH_DMARC_MISSING` | 12 |
-| `Return-Path` de otro dominio que `From` | `HEADER_RETURN_PATH_MISMATCH` | 20 |
-| `Reply-To` de otro dominio que `From` | `HEADER_REPLY_TO_MISMATCH` | 20 |
-| `Message-ID` de otro dominio que `From` | `HEADER_MESSAGE_ID_MISMATCH` | 20 |
-| `Message-ID` sin dominio | `HEADER_MESSAGE_ID_MALFORMED` | 15 |
-| Falta `Message-ID` | `HEADER_MESSAGE_ID_MISSING` | 10 |
-| Dos `From` distintos | `HEADER_DUPLICATE_FROM` | 20 |
-| Dos `Message-ID` distintos | `HEADER_DUPLICATE_MESSAGE_ID` | 15 |
-| Cabeceras rotas (sin `:`, nombre invalido, continuacion suelta) | `HEADER_MALFORMED` | 10 |
-| Sin ninguna cabecera `Received` | `RECEIVED_NONE` | 25 |
-| El salto mas antiguo no dice de donde vino | `RECEIVED_MISSING_ORIGIN` | 20 |
-| Fechas de `Received` desordenadas (margen de 5 minutos) | `RECEIVED_DATE_ORDER` | 20 |
-| Los dominios de los saltos no encadenan | `RECEIVED_CHAIN_MISMATCH` | 15 |
-| Adjunto con extension peligrosa (`.exe`, `.scr`, `.js`, `.lnk`, `.iso`, `.vbs`, ...) | `ATTACHMENT_DANGEROUS` | 45 |
-| Doble extension de documento y peligrosa (`factura.pdf.exe`) | `ATTACHMENT_DOUBLE_EXTENSION` | 40 |
-| ZIP o TAR con un miembro de extension peligrosa | `ATTACHMENT_ARCHIVE_DANGEROUS` | 45 |
-| Enlace con un homoglifo del dominio oficial (`examp1e.com`) | `LINK_HOMOGLYPH` | 40 |
-| Enlace a un dominio a distancia de edicion 1 o 2 (`exampel.com`) | `LINK_TYPOSQUAT` | 35 |
-| Enlace que pone el dominio oficial como subdominio (`example.com.evil.net`) | `LINK_DECEPTIVE_SUBDOMAIN` | 35 |
+| `AUTH_SPF_FAIL` | 35 | `Authentication-Results` o `Received-SPF` dice SPF `fail`: la IP no esta autorizada. |
+| `AUTH_SPF_PERMERROR` | 20 | El dominio de SPF esta mal publicado o roto. |
+| `AUTH_SPF_SOFTFAIL` | 15 | SPF `softfail`: la IP probablemente no esta autorizada. |
+| `AUTH_SPF_NEUTRAL` | 10 | SPF `neutral`: el dominio no toma partido sobre esa IP. |
+| `AUTH_SPF_NONE` | 10 | SPF `none`: el dominio no publica SPF. |
+| `AUTH_SPF_MISSING` | 10 | Ninguna cabecera trae resultado de SPF. |
+| `AUTH_SPF_TEMPERROR` | 10 | SPF dio error temporal de DNS. |
+| `AUTH_DKIM_FAIL` | 25 | `dkim=fail`: la firma del mensaje no verifica. |
+| `AUTH_DKIM_PERMERROR` | 15 | La firma no se puede comprobar por un error de configuracion. |
+| `AUTH_DKIM_NONE` | 10 | El mensaje no va firmado con DKIM. |
+| `AUTH_DKIM_MISSING` | 10 | Ninguna cabecera trae resultado de DKIM. |
+| `AUTH_DKIM_NEUTRAL` | 5 | DKIM `neutral`: poco o ningun valor. |
+| `AUTH_DKIM_TEMPERROR` | 5 | DKIM dio error temporal de DNS. |
+| `AUTH_DMARC_FAIL` | 45 | `dmarc=fail`: el mensaje no supera la politica del dominio. |
+| `AUTH_DMARC_PERMERROR` | 20 | La politica DMARC no se puede aplicar. |
+| `AUTH_DMARC_NONE` | 15 | El dominio no publica DMARC. |
+| `AUTH_DMARC_MISSING` | 12 | Ninguna cabecera trae resultado de DMARC. |
+| `AUTH_DMARC_NEUTRAL` | 10 | DMARC `neutral`: el receptor no aplica la politica. |
+| `AUTH_DMARC_TEMPERROR` | 10 | DMARC dio error temporal de DNS. |
+| `HEADER_RETURN_PATH_MISMATCH` | 20 | El `Return-Path` (rebotes) usa otro dominio registrable que `From`. |
+| `HEADER_REPLY_TO_MISMATCH` | 20 | `Reply-To` apunta a otro dominio: las respuestas van fuera. |
+| `HEADER_MESSAGE_ID_MISMATCH` | 20 | El dominio de `Message-ID` no es el de `From`. |
+| `HEADER_MESSAGE_ID_MALFORMED` | 15 | `Message-ID` existe pero no lleva dominio. |
+| `HEADER_MESSAGE_ID_MISSING` | 10 | No hay `Message-ID`. |
+| `HEADER_DUPLICATE_FROM` | 20 | Dos cabeceras `From` con direcciones distintas. |
+| `HEADER_DUPLICATE_MESSAGE_ID` | 15 | Dos `Message-ID` distintos en el mismo mensaje. |
+| `HEADER_MALFORMED` | 10 | Lineas sin `:`, nombres invalidos, continuacion suelta o `From` vacio. |
+| `RECEIVED_NONE` | 25 | No hay ninguna cabecera `Received`: no se puede seguir el origen. |
+| `RECEIVED_MISSING_ORIGIN` | 20 | El salto mas antiguo no dice de que host vino el mensaje. |
+| `RECEIVED_DATE_ORDER` | 20 | Las fechas de `Received` van al reves (margen de 5 minutos). |
+| `RECEIVED_BAD_DATE` | 20 | Una fecha de `Received` no se puede leer (dia imposible, zona rara). |
+| `RECEIVED_CHAIN_MISMATCH` | 15 | El `by` de un salto no es el `from` del salto siguiente. |
+| `ATTACHMENT_DANGEROUS` | 45 | Adjunto con extension peligrosa (`.exe`, `.scr`, `.js`, `.lnk`, `.iso`, `.vbs`, ...). |
+| `ATTACHMENT_ARCHIVE_DANGEROUS` | 45 | Un ZIP o TAR contiene un fichero con extension peligrosa. |
+| `ATTACHMENT_DOUBLE_EXTENSION` | 40 | Extension de documento y despues peligrosa: `factura.pdf.exe`. |
+| `ATTACHMENT_UNREADABLE_ARCHIVE` | 15 | El adjunto es un comprimido que no se puede abrir (`.rar`, `.7z`, `.gz`, ...): es un aviso, solo no cambia el veredicto. |
+| `LINK_HOMOGLYPH` | 40 | Un enlace imita el dominio de `From` con digitos o letras parecidas (`examp1e.com`). |
+| `LINK_TYPOSQUAT` | 35 | Un enlace esta a distancia de edicion 1 o 2 del dominio de `From` (`exampel.com`). |
+| `LINK_DECEPTIVE_SUBDOMAIN` | 35 | Un enlace pone el dominio oficial como subdominio de otro (`example.com.evil.net`). |
+| `LINK_USERINFO_DECEPTION` | 35 | Un enlace lleva un dominio delante de la arroba (`http://example.com@malo.tld/`): el host real es el de despues. |
+| `LINK_IP_ADDRESS` | 20 | Un enlace usa una IP en vez de un dominio, asi que no se compara con `From`. |
 
 El dominio oficial es el dominio de `From`. Se comparan dominios registrables: una diferencia de
-subdominio no cuenta.
+subdominio no cuenta. En los enlaces, `host` es el host real (lo de despues de la arroba) y
+`domain` su dominio registrable; en una IP, `domain` queda vacio y `is_ip` es `true`.
+
+## Como anadir una comprobacion nueva
+
+Ejemplo: avisar de un `Subject` vacio. Los mismos pasos valen para cualquier motivo.
+
+1. **Elige codigo y peso.** El codigo se escribe en mayusculas (`HEADER_EMPTY_SUBJECT`). El peso
+   es un numero entero que se suma a los demas. Justifica el numero: 45 es casi una prueba,
+   20 es una senal clara, 5 es un detalle. No cambies el peso de un motivo que ya esta publicado.
+2. **Declara el peso y el tipo de dato.** En `src/mailheader_forge/model.py` anade la entrada a
+   `WEIGHTS`. Si el motivo necesita un dato nuevo, anadelo al `dataclass` que corresponda
+   (`Identity`, `Hop`, `Attachment`, `Link`, `Report`) y a su `to_dict()`. Sube
+   `SCHEMA_VERSION` solo si renombras o borras una clave del JSON.
+3. **Escribe el detector.** Cada modulo tiene una funcion `findings(...)` que devuelve
+   `list[Finding]`. El motivo se crea asi:
+
+   ```python
+   def findings(identity: Identity) -> list[Finding]:
+       result: list[Finding] = []
+       # ... otras comprobaciones ...
+       if not identity.subject:
+           result.append(
+               Finding(
+                   code="HEADER_EMPTY_SUBJECT",
+                   message="El mensaje no trae asunto.",
+                   detail=None,
+               )
+           )
+       return result
+   ```
+
+   El peso no se escribe en el `Finding`: sale de `WEIGHTS` por el codigo.
+4. **Enchufalo en el analisis.** En `src/mailheader_forge/analyze.py`, dentro de la lista
+   `findings`, llama a la funcion en el orden que toca: autenticacion, identidad, `Received`,
+   adjuntos, enlaces, cabeceras. Ese orden es el que ve el usuario.
+5. **Anade el caso al corpus.** Escribe un `.eml` a mano en `tests/emails/` con el minimo de
+   cabeceras para que todo lo demas de `limpio`. Anade una fila a `CASES` en
+   `tests/test_corpus.py` con el veredicto, la lista exacta `[(codigo, peso), ...]` y el exit
+   code. Si la suma cruza 20 o 70, el veredicto cambia: ajusta la fila.
+6. **Documenta y comprueba.** Anade una fila a la tabla de motivos de este README y el modulo a
+   `AGENTS.md` si es nuevo. Despues:
+
+   ```bash
+   ruff check .
+   ruff format --check .
+   mypy src
+   pytest --cov --cov-fail-under=85
+   ```
+
+Si la rama del `if` no se ejecuta en ningun test, la cobertura baja: pon un caso que la dispare.
 
 ## Limites
 
@@ -259,15 +339,17 @@ subdominio no cuenta.
 - No valida firmas criptograficas. SPF, DKIM y DMARC son lo que escribio el receptor en
   `Authentication-Results` o `Received-SPF`. Un mensaje puede mentir en esas cabeceras.
 - No mira el cuerpo HTML renderizado. No ejecuta JavaScript, no sigue redirecciones y no ve la
-  pagina final detras de un acortador. Solo lee las URLs del texto y del HTML en crudo.
+  pagina final detras de un acortador. Solo lee las URLs del texto y del HTML en crudo, despues
+  de decodificar base64 o quoted-printable.
+- Solo se leen los nombres dentro de ZIP y TAR. `.rar`, `.7z`, `.cab`, `.gz` y similar no se
+  abren: se avisa con `ATTACHMENT_UNREADABLE_ARCHIVE` y no se inventa nada sobre su contenido.
 - El dominio registrable se aproxima con una lista corta de sufijos (`co.uk`, `com.au`, ...). Con
   otros sufijos de dos niveles puede tomar una parte de mas o de menos.
 - La deteccion de homoglifos y typosquatting compara solo con el dominio de `From`. No conoce
   marcas: un enlace a otro dominio real distinto no se marca.
 - El veredicto es heuristica con pesos fijos, no una prueba. Un correo legitimo con un envio
   raro puede salir `sospechoso`.
-- Los ZIP y TAR se abren en memoria y solo se leen nombres. No se extraen ficheros ni se mira su
-  contenido. Hay un tope de 40 MB por fichero `.eml`.
+- Un fichero con bytes NUL se rechaza como binario (exit 2). El tope por `.eml` es de 40 MB.
 - No se comprueban caducidad, alineacion real de DMARC ni la cadena de confianza del certificado.
 
 ## Desarrollo
@@ -277,11 +359,11 @@ pip install -e ".[dev]"
 ruff check .
 ruff format --check .
 mypy src
-pytest --cov
+pytest --cov --cov-fail-under=85
 ```
 
-El corpus esta en `tests/emails/`: once `.eml` escritos a mano, uno por caso, y los tests comparan
-veredicto, motivos y codigo de salida exactos. La cobertura minima es 85 %.
+El corpus esta en `tests/emails/`: veinte `.eml` escritos a mano, uno por caso, y los tests
+comparan veredicto, motivos y codigo de salida exactos. La cobertura minima es 85 %.
 
 CI: GitHub Actions con Python 3.10, 3.11 y 3.12 en `ubuntu-22.04` y `ubuntu-24.04`.
 

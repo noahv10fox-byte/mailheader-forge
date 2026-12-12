@@ -50,6 +50,24 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         ],
         1,
     ),
+    # Ronda 2: corpus mas dificil.
+    ("body-base64.eml", "limpio", [], 0),
+    ("body-quoted-printable.eml", "limpio", [], 0),
+    ("folded-rfc2047.eml", "limpio", [], 0),
+    ("received-bad-date.eml", "sospechoso", [("RECEIVED_BAD_DATE", 20)], 0),
+    (
+        "attachment-double-extension.eml",
+        "malicioso",
+        [
+            ("ATTACHMENT_DANGEROUS", 45),
+            ("ATTACHMENT_DOUBLE_EXTENSION", 40),
+        ],
+        1,
+    ),
+    ("attachment-rar.eml", "limpio", [("ATTACHMENT_UNREADABLE_ARCHIVE", 15)], 0),
+    ("link-userinfo.eml", "sospechoso", [("LINK_USERINFO_DECEPTION", 35)], 0),
+    ("link-ip.eml", "sospechoso", [("LINK_IP_ADDRESS", 20)], 0),
+    ("headers-only.eml", "limpio", [], 0),
 ]
 
 
@@ -96,6 +114,7 @@ def test_json_object_is_stable(capsys: pytest.CaptureFixture[str]) -> None:
         "verdict",
         "score",
         "exit_code",
+        "fail_from",
         "thresholds",
         "authentication",
         "identity",
@@ -156,3 +175,70 @@ def test_text_output_malicious(capsys: pytest.CaptureFixture[str]) -> None:
 def test_all_corpus_files_are_valid_emls() -> None:
     files = sorted(EMAILS.glob("*.eml"))
     assert len(files) == len(CASES)
+
+
+def test_folded_headers_and_rfc2047_are_decoded(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, payload = analyze_json("folded-rfc2047.eml", capsys)
+    identity = payload["identity"]
+    assert isinstance(identity, dict)
+
+    assert identity["from_name"] == "Facturación"
+    assert identity["from_address"] == "facturacion@example.com"
+    assert identity["subject"] == "Facturación de noviembre — aviso"
+
+
+def test_encoded_bodies_are_decoded(capsys: pytest.CaptureFixture[str]) -> None:
+    for name in ("body-base64.eml", "body-quoted-printable.eml"):
+        _, payload = analyze_json(name, capsys)
+        found = payload["links"]
+        assert isinstance(found, list)
+        assert [link["host"] for link in found] == ["www.example.com"]
+        assert found[0]["url"] == "https://www.example.com/pedidos/4411"
+
+
+def test_headers_only_email_has_no_body(capsys: pytest.CaptureFixture[str]) -> None:
+    _, payload = analyze_json("headers-only.eml", capsys)
+
+    assert payload["links"] == []
+    assert payload["attachments"] == []
+    assert payload["verdict"] == "limpio"
+
+
+def test_rar_attachment_is_reported_as_unreadable(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, payload = analyze_json("attachment-rar.eml", capsys)
+    attachments = payload["attachments"]
+    assert isinstance(attachments, list)
+
+    assert attachments[0]["filename"] == "documentos.rar"
+    assert attachments[0]["members_known"] is False
+
+
+def test_userinfo_link_reports_real_host(capsys: pytest.CaptureFixture[str]) -> None:
+    _, payload = analyze_json("link-userinfo.eml", capsys)
+    links_found = payload["links"]
+    assert isinstance(links_found, list)
+
+    assert links_found[0]["userinfo"] == "example.com"
+    assert links_found[0]["host"] == "malo.tld"
+    assert payload["findings"][0]["detail"] == "http://example.com@malo.tld/verify?id=7"
+
+
+def test_ip_link_is_flagged(capsys: pytest.CaptureFixture[str]) -> None:
+    _, payload = analyze_json("link-ip.eml", capsys)
+    links_found = payload["links"]
+    assert isinstance(links_found, list)
+
+    assert links_found[0]["is_ip"] is True
+    assert links_found[0]["domain"] == ""
+
+
+def test_min_verdict_sospechoso_changes_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["analyze", str(EMAILS / "spf-fail.eml"), "--min-verdict", "sospechoso"])
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "Falla desde: sospechoso" in captured.out

@@ -89,7 +89,18 @@ ARCHIVE_SUFFIXES: Final[tuple[str, ...]] = (
     ".tar.gz",
     ".tar.xz",
     ".tgz",
-    ".zip",
+)
+
+# Comprimidos que sabemos que existen pero no sabemos abrir con la biblioteca estandar.
+UNREADABLE_SUFFIXES: Final[tuple[str, ...]] = (
+    ".7z",
+    ".ace",
+    ".bz2",
+    ".cab",
+    ".gz",
+    ".lzh",
+    ".rar",
+    ".xz",
 )
 
 MAX_MEMBERS: Final = 500
@@ -107,41 +118,46 @@ def collect(msg: Message) -> tuple[Attachment, ...]:
         name = decode_header_value(str(filename))
         payload = part.get_payload(decode=True)
         data = payload if isinstance(payload, bytes) else b""
+        members = _archive_members(name, data)
         result.append(
             Attachment(
                 filename=name,
                 content_type=part.get_content_type(),
                 size=len(data),
-                members=_archive_members(name, data),
+                members=members or (),
+                members_known=members is not None,
             )
         )
     return tuple(result)
 
 
-def _archive_members(filename: str, data: bytes) -> tuple[str, ...]:
+def _archive_members(filename: str, data: bytes) -> tuple[str, ...] | None:
+    """Nombres dentro del archivo, () si no es un archivo, None si no se puede mirar."""
     lower = filename.lower()
     if lower.endswith(".zip"):
         return _zip_names(data)
     if lower.endswith(ARCHIVE_SUFFIXES):
         return _tar_names(data)
+    if lower.endswith(UNREADABLE_SUFFIXES):
+        return None
     return ()
 
 
-def _zip_names(data: bytes) -> tuple[str, ...]:
+def _zip_names(data: bytes) -> tuple[str, ...] | None:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = archive.namelist()[:MAX_MEMBERS]
     except (zipfile.BadZipFile, OSError, ValueError, EOFError, RuntimeError):
-        return ()
+        return None
     return tuple(name for name in names if not name.endswith("/"))
 
 
-def _tar_names(data: bytes) -> tuple[str, ...]:
+def _tar_names(data: bytes) -> tuple[str, ...] | None:
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as archive:
             members = archive.getmembers()[:MAX_MEMBERS]
     except (tarfile.TarError, OSError, ValueError, EOFError):
-        return ()
+        return None
     return tuple(member.name for member in members if not member.isdir())
 
 
@@ -202,4 +218,15 @@ def findings(attachments: tuple[Attachment, ...]) -> list[Finding]:
                         detail=member,
                     )
                 )
+        if not attachment.members_known:
+            result.append(
+                Finding(
+                    code="ATTACHMENT_UNREADABLE_ARCHIVE",
+                    message=(
+                        f"No se puede mirar dentro de {attachment.filename}: formato no "
+                        "soportado o archivo roto."
+                    ),
+                    detail=attachment.filename,
+                )
+            )
     return result

@@ -54,16 +54,22 @@ WEIGHTS: Final[dict[str, int]] = {
     "RECEIVED_NONE": 25,
     "RECEIVED_MISSING_ORIGIN": 20,
     "RECEIVED_DATE_ORDER": 20,
+    "RECEIVED_BAD_DATE": 20,
     "RECEIVED_CHAIN_MISMATCH": 15,
     # Adjuntos.
     "ATTACHMENT_DANGEROUS": 45,
     "ATTACHMENT_DOUBLE_EXTENSION": 40,
     "ATTACHMENT_ARCHIVE_DANGEROUS": 45,
+    "ATTACHMENT_UNREADABLE_ARCHIVE": 15,
     # Enlaces del cuerpo.
     "LINK_HOMOGLYPH": 40,
     "LINK_TYPOSQUAT": 35,
     "LINK_DECEPTIVE_SUBDOMAIN": 35,
+    "LINK_USERINFO_DECEPTION": 35,
+    "LINK_IP_ADDRESS": 20,
 }
+
+VERDICT_ORDER: Final[dict[str, int]] = {"limpio": 0, "sospechoso": 1, "malicioso": 2}
 
 
 def severity_for(weight: int) -> Severity:
@@ -82,6 +88,11 @@ def verdict_for(score: int) -> Verdict:
     if score >= SUSPICIOUS_THRESHOLD:
         return "sospechoso"
     return "limpio"
+
+
+def verdict_rank(verdict: str) -> int:
+    """Orden del veredicto: limpio < sospechoso < malicioso."""
+    return VERDICT_ORDER.get(verdict, 2)
 
 
 @dataclass(frozen=True)
@@ -136,6 +147,7 @@ class Hop:
     from_host: str | None = None
     by_host: str | None = None
     date: datetime | None = None
+    date_error: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -143,6 +155,7 @@ class Hop:
             "from_host": self.from_host,
             "by_host": self.by_host,
             "date": self.date.isoformat() if self.date else None,
+            "date_error": self.date_error,
         }
 
 
@@ -186,6 +199,7 @@ class Attachment:
     content_type: str = ""
     size: int = 0
     members: tuple[str, ...] = ()
+    members_known: bool = True
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -193,6 +207,7 @@ class Attachment:
             "content_type": self.content_type,
             "size": self.size,
             "members": list(self.members),
+            "members_known": self.members_known,
         }
 
 
@@ -203,9 +218,17 @@ class Link:
     url: str
     host: str = ""
     domain: str = ""
+    userinfo: str = ""
+    is_ip: bool = False
 
     def to_dict(self) -> dict[str, object]:
-        return {"url": self.url, "host": self.host, "domain": self.domain}
+        return {
+            "url": self.url,
+            "host": self.host,
+            "domain": self.domain,
+            "userinfo": self.userinfo,
+            "is_ip": self.is_ip,
+        }
 
 
 @dataclass(frozen=True)
@@ -221,10 +244,11 @@ class Report:
     hops: tuple[Hop, ...] = ()
     attachments: tuple[Attachment, ...] = ()
     links: tuple[Link, ...] = ()
+    fail_from: Verdict = "malicioso"
 
     @property
     def exit_code(self) -> int:
-        return 1 if self.verdict == "malicioso" else 0
+        return 1 if verdict_rank(self.verdict) >= verdict_rank(self.fail_from) else 0
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -235,6 +259,7 @@ class Report:
             "verdict": self.verdict,
             "score": self.score,
             "exit_code": self.exit_code,
+            "fail_from": self.fail_from,
             "thresholds": {
                 "suspicious": SUSPICIOUS_THRESHOLD,
                 "malicious": MALICIOUS_THRESHOLD,

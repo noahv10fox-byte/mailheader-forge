@@ -21,12 +21,14 @@ def collect(msg: Message) -> tuple[Hop, ...]:
     hops: list[Hop] = []
     for index, value in enumerate(msg.get_all("Received") or [], start=1):
         text = " ".join(str(value).split())
+        date, date_error = _received_date(text)
         hops.append(
             Hop(
                 index=index,
                 from_host=normalize_host(_match(_FROM_RE, text)),
                 by_host=normalize_host(_match(_BY_RE, text)),
-                date=_received_date(text),
+                date=date,
+                date_error=date_error,
             )
         )
     return tuple(hops)
@@ -47,19 +49,20 @@ def _match(pattern: re.Pattern[str], text: str) -> str | None:
     return found.group(1) if found else None
 
 
-def _received_date(text: str) -> datetime | None:
+def _received_date(text: str) -> tuple[datetime | None, str | None]:
+    """Fecha del salto. Devuelve (fecha, texto_raro) cuando no se puede leer."""
     if ";" not in text:
-        return None
+        return None, None
     candidate = text.rsplit(";", 1)[1].strip()
     if not candidate:
-        return None
+        return None, None
     try:
         parsed = parsedate_to_datetime(candidate)
-    except (TypeError, ValueError):
-        return None
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None, candidate
     if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed
+        return parsed.replace(tzinfo=timezone.utc), None
+    return parsed, None
 
 
 def _same_host(left: str, right: str) -> bool:
@@ -78,6 +81,16 @@ def findings(hops: tuple[Hop, ...]) -> list[Finding]:
 
     result: list[Finding] = []
     chain = list(reversed(hops))  # Del salto mas antiguo al mas reciente.
+
+    bad_dates = [f"#{hop.index} {hop.date_error}" for hop in chain if hop.date_error is not None]
+    if bad_dates:
+        result.append(
+            Finding(
+                code="RECEIVED_BAD_DATE",
+                message="Hay fechas en Received que no se pueden leer.",
+                detail="; ".join(bad_dates[:3]),
+            )
+        )
 
     origin = chain[0]
     if origin.from_host is None:

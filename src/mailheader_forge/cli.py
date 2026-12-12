@@ -9,14 +9,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 from . import __version__
-from .analyze import analyze_file
-from .model import MALICIOUS_THRESHOLD, SUSPICIOUS_THRESHOLD, Report
+from .analyze import analyze_bytes, analyze_file
+from .model import MALICIOUS_THRESHOLD, SUSPICIOUS_THRESHOLD, Report, Verdict
 from .parse import MailError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 PROG = "mailheader-forge"
+MIN_VERDICTS: tuple[str, ...] = ("sospechoso", "malicioso")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,13 +32,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="analiza un fichero .eml",
         description="Analiza un fichero .eml crudo y muestra el veredicto.",
     )
-    analyze.add_argument("file", metavar="correo.eml", help="ruta del fichero .eml")
+    analyze.add_argument("file", metavar="correo.eml", help="ruta del fichero .eml, o - para stdin")
     analyze.add_argument(
         "--format",
         dest="output_format",
         choices=("text", "json"),
         default="text",
         help="formato de salida (por defecto: text)",
+    )
+    analyze.add_argument(
+        "--min-verdict",
+        dest="min_verdict",
+        choices=MIN_VERDICTS,
+        default="malicioso",
+        help=(
+            "desde que veredicto el codigo de salida es 1 "
+            "(por defecto: malicioso, que da 0 para sospechoso)"
+        ),
     )
     return parser
 
@@ -51,7 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        report = analyze_file(Path(args.file))
+        report = _analyze(args.file, args.min_verdict)
     except MailError as exc:
         print(f"{PROG}: error: {exc}", file=sys.stderr)
         return 2
@@ -71,6 +82,19 @@ def entry() -> NoReturn:
     raise SystemExit(main())
 
 
+def _analyze(target: str, min_verdict: Verdict) -> Report:
+    if target == "-":
+        return analyze_bytes(_read_stdin(), source="<stdin>", fail_from=min_verdict)
+    return analyze_file(Path(target), fail_from=min_verdict)
+
+
+def _read_stdin() -> bytes:
+    buffer = getattr(sys.stdin, "buffer", None)
+    if buffer is not None:
+        return bytes(buffer.read())
+    return sys.stdin.read().encode("utf-8", errors="replace")
+
+
 def render_text(report: Report) -> str:
     """Salida legible, sin acentos, valida en cualquier consola."""
     ident = report.identity
@@ -81,6 +105,7 @@ def render_text(report: Report) -> str:
             f"Veredicto: {report.verdict} ({report.score} puntos; sospechoso desde "
             f"{SUSPICIOUS_THRESHOLD}, malicioso desde {MALICIOUS_THRESHOLD})"
         ),
+        f"Falla desde: {report.fail_from} (exit 1)",
         (
             f"Autenticacion: SPF={report.authentication.spf} "
             f"DKIM={report.authentication.dkim} DMARC={report.authentication.dmarc}"

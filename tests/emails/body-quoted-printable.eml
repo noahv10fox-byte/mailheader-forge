@@ -1,0 +1,30 @@
+Return-Path: <compras@example.com>
+Received: from mail-out.example.com (mail-out.example.com [192.0.2.5])
+	by mx.example.net (Postfix) with ESMTPS id 6A11E
+	for <cliente@example.net>; Wed, 02 Dec 2026 10:00:10 +0000
+Received: from portal.example.com (portal.example.com [192.0.2.5])
+	by mail-out.example.com (Postfix) with ESMTP id 2211E
+	for <cliente@example.net>; Wed, 02 Dec 2026 10:00:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Compras Example <compras@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Compras Example <compras@example.com>
+Subject: Tu pedido esta listo
+Date: Wed, 02 Dec 2026 10:00:00 +0000
+Message-ID: <4411.qp@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hola,
+
+Tu pedido est=C3=A1 listo. Sigue el env=C3=ADo aqu=C3=AD:
+https://www.example.com/pedi=
+dos/4411
+
+Gracias.

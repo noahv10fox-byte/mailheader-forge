@@ -1,0 +1,27 @@
+Return-Path: <avisos@example.com>
+Received: from mx-out.example.com (mx-out.example.com [192.0.2.9])
+	by mx.example.net (Postfix) with ESMTPS id 6A121
+	for <cliente@example.net>; Mon, 31 Feb 2026 25:99:99 +9900
+Received: from compose.example.com (compose.example.com [192.0.2.9])
+	by mx-out.example.com (Postfix) with ESMTP id 22120
+	for <cliente@example.net>; Mon, 30 Nov 2026 20:00:05 +0545
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Avisos Example <avisos@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Avisos Example <avisos@example.com>
+Subject: Aviso de mantenimiento
+Date: Mon, 30 Nov 2026 20:00:00 +0000
+Message-ID: <aviso-fecha-rara@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+El sabado hay mantenimiento programado.
+
+Gracias.

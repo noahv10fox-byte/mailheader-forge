@@ -6,17 +6,23 @@ from pathlib import Path
 
 from . import attachments, auth, identity, links, received
 from .headers import findings as header_findings
-from .model import Finding, Report, verdict_for
+from .model import Finding, Report, Verdict, verdict_for
 from .parse import MailError, looks_like_email, parse_message, read_raw
 
 
-def analyze_file(path: Path) -> Report:
+def analyze_file(path: Path, *, fail_from: Verdict = "malicioso") -> Report:
     """Lee el fichero y lo analiza."""
-    return analyze_bytes(read_raw(path), source=str(path))
+    return analyze_bytes(read_raw(path), source=str(path), fail_from=fail_from)
 
 
-def analyze_bytes(data: bytes, *, source: str = "<memoria>") -> Report:
+def analyze_bytes(
+    data: bytes, *, source: str = "<memoria>", fail_from: Verdict = "malicioso"
+) -> Report:
     """Analiza bytes de un mensaje ya en memoria."""
+    if not data.strip():
+        raise MailError(f"{source}: el fichero esta vacio")
+    if b"\x00" in data:
+        raise MailError(f"{source}: contiene bytes NUL, no parece un correo de texto")
     if not looks_like_email(data):
         raise MailError(f"{source}: no parece un mensaje .eml (sin cabeceras)")
 
@@ -47,4 +53,5 @@ def analyze_bytes(data: bytes, *, source: str = "<memoria>") -> Report:
         hops=hops,
         attachments=atts,
         links=found_links,
+        fail_from=fail_from,
     )

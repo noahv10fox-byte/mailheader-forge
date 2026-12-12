@@ -1,0 +1,25 @@
+Return-Path: <compras@example.com>
+Received: from mail-out.example.com (mail-out.example.com [192.0.2.5])
+	by mx.example.net (Postfix) with ESMTPS id 6A11C
+	for <cliente@example.net>; Wed, 02 Dec 2026 09:00:10 +0000
+Received: from portal.example.com (portal.example.com [192.0.2.5])
+	by mail-out.example.com (Postfix) with ESMTP id 2211D
+	for <cliente@example.net>; Wed, 02 Dec 2026 09:00:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Compras Example <compras@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Compras Example <compras@example.com>
+Subject: Confirmacion de tu pedido 4411
+Date: Wed, 02 Dec 2026 09:00:00 +0000
+Message-ID: <4411.base64@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SG9sYSwKClR1IHBlZGlkbyA0NDExIGVzdGEgY29uZmlybWFkby4gU2lndWUgZWwgZW52aW8gYXF1
+aToKaHR0cHM6Ly93d3cuZXhhbXBsZS5jb20vcGVkaWRvcy80NDExCgpHcmFjaWFzLgo=

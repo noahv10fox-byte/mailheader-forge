@@ -183,9 +183,11 @@ def test_attachment_checks() -> None:
 
 
 def test_broken_archives_do_not_raise() -> None:
-    assert attachments._zip_names(b"no soy un zip") == ()
-    assert attachments._tar_names(b"no soy un tar") == ()
-    assert attachments._archive_members("x.rar", b"data") == ()
+    assert attachments._zip_names(b"no soy un zip") is None
+    assert attachments._tar_names(b"no soy un tar") is None
+    assert attachments._archive_members("x.rar", b"data") is None
+    assert attachments._archive_members("x.7z", b"data") is None
+    assert attachments._archive_members("x.txt", b"data") == ()
 
 
 def test_headers_duplicates_and_malformed() -> None:
@@ -272,3 +274,71 @@ def test_report_to_dict_exit_codes() -> None:
     assert report.exit_code == 0
     assert report.to_dict()["verdict"] == "limpio"
     assert Report(path="x.eml", verdict="malicioso", score=99).exit_code == 1
+    suspicious = Report(path="x.eml", verdict="sospechoso", score=20)
+    assert suspicious.exit_code == 0
+    assert suspicious.to_dict()["fail_from"] == "malicioso"
+    assert (
+        Report(path="x.eml", verdict="sospechoso", score=20, fail_from="sospechoso").exit_code == 1
+    )
+
+
+def test_unreadable_archive_gets_its_own_reason() -> None:
+    items = (
+        Attachment(filename="documentos.rar", members_known=False),
+        Attachment(filename="notas.zip", members_known=True),
+    )
+    codes = [finding.code for finding in attachments.findings(items)]
+
+    assert codes == ["ATTACHMENT_UNREADABLE_ARCHIVE"]
+
+
+def test_received_bad_date() -> None:
+    data = (
+        b"Received: from a.example.com (a.example.com [192.0.2.1])\r\n"
+        b"\tby mx.example.net with ESMTP id 1; Mon, 31 Feb 2026 25:99:99 +9900\r\n"
+        b"Received: from b.example.com (b.example.com [192.0.2.2])\r\n"
+        b"\tby a.example.com with ESMTP id 2; Mon, 30 Nov 2026 10:00:00 +0545\r\n"
+        b"From: a@example.com\r\n\r\n"
+    )
+    hops = received.collect(parse.parse_message(data))
+    found = received.findings(hops)
+
+    assert hops[0].date is None
+    assert hops[0].date_error is not None
+    assert hops[1].date is not None
+    assert [finding.code for finding in found] == ["RECEIVED_BAD_DATE"]
+
+
+def test_link_host_parsing() -> None:
+    with_userinfo = links._host("http://banco.com@malo.tld/verify")
+    assert with_userinfo.host == "malo.tld"
+    assert with_userinfo.userinfo == "banco.com"
+    assert with_userinfo.is_ip is False
+
+    with_password = links._host("http://user:pass@malo.tld/x")
+    assert with_password.userinfo == "user:pass"
+
+    with_ip = links._host("http://198.51.100.9/pago")
+    assert with_ip.is_ip is True
+    assert with_ip.domain == ""
+    assert links._host("http://[::1]/x").is_ip is True
+    assert links._host("http://sin-dominio/x").domain == ""
+    assert links._host("http://:80/x").host == ""
+
+
+def test_userinfo_and_ip_findings() -> None:
+    userinfo = links.Link(
+        url="http://example.com@malo.tld/verify",
+        host="malo.tld",
+        domain="malo.tld",
+        userinfo="example.com",
+    )
+    assert [f.code for f in links.findings((userinfo,), "example.com")] == [
+        "LINK_USERINFO_DECEPTION"
+    ]
+
+    ip_link = links.Link(url="http://198.51.100.9/pago", host="198.51.100.9", is_ip=True)
+    assert [f.code for f in links.findings((ip_link,), "")] == ["LINK_IP_ADDRESS"]
+
+    unknown = links.Link(url="http://198.51.100.9/pago", host="", is_ip=True)
+    assert links.findings((unknown,), "example.com") == []

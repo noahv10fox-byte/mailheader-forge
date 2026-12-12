@@ -1,0 +1,29 @@
+Return-Path: <cobros@example.com>
+Received: from mx-out.example.com (mx-out.example.com [192.0.2.9])
+	by mx.example.net (Postfix) with ESMTPS id 6A125
+	for <cliente@example.net>; Wed, 02 Dec 2026 15:00:10 +0000
+Received: from compose.example.com (compose.example.com [192.0.2.9])
+	by mx-out.example.com (Postfix) with ESMTP id 22124
+	for <cliente@example.net>; Wed, 02 Dec 2026 15:00:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: Cobros Example <cobros@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Cobros Example <cobros@example.com>
+Subject: Paga tu factura
+Date: Wed, 02 Dec 2026 15:00:00 +0000
+Message-ID: <pago-por-ip@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Puedes pagar en:
+
+http://198.51.100.9/pago/factura?id=4411
+
+Gracias.
