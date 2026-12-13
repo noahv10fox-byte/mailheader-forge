@@ -1,6 +1,9 @@
 # Changelog
 
-## [0.3.0] - 2026-12-13
+## [0.4.0] - 2026-12-13
+
+### Changed
+- `malformed_headers` tambien detecta cabeceras sin valor y lineas plegadas que parecen cabeceras.
 
 ### Added
 

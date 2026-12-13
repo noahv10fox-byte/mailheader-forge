@@ -73,16 +73,23 @@ def malformed_headers(data: bytes) -> list[str]:
     problems: list[str] = []
     seen_field = False
     for line in header_lines(data):
-        if line[0] in " \t":
+        if line[0] in " 	":
             if not seen_field:
                 problems.append("linea de continuacion sin cabecera previa")
+            else:
+                stripped = line.strip()
+                name, sep, _ = stripped.partition(":")
+                if sep and _HEADER_NAME.match(name):
+                    problems.append(f"linea plegada que parece cabecera ({name.strip()[:40]!r})")
             continue
         seen_field = True
-        name, sep, _ = line.partition(":")
+        name, sep, value = line.partition(":")
         if not sep:
             problems.append(f"linea sin ':' ({line.strip()[:40]!r})")
         elif not _HEADER_NAME.match(name):
             problems.append(f"nombre de cabecera invalido ({name.strip()[:40]!r})")
+        elif not value.strip():
+            problems.append(f"cabecera sin valor ({name.strip()[:40]!r})")
     return problems
 
 
