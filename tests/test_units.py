@@ -342,3 +342,51 @@ def test_userinfo_and_ip_findings() -> None:
 
     unknown = links.Link(url="http://198.51.100.9/pago", host="", is_ip=True)
     assert links.findings((unknown,), "example.com") == []
+
+
+def test_display_name_impersonation_detected() -> None:
+    ident = identity.Identity(
+        from_name="soporte@banco.example.com",
+        from_address="facturacion@pagos-seguros.test",
+        from_domain="pagos-seguros.test",
+        message_id="x@pagos-seguros.test",
+        message_id_domain="pagos-seguros.test",
+    )
+    found = identity.findings(ident)
+    assert [(f.code, f.weight) for f in found] == [("HEADER_DISPLAY_NAME_IMPERSONATION", 30)]
+    assert "soporte@banco.example.com" in found[0].message
+    assert found[0].detail == "soporte@banco.example.com"
+
+
+def test_display_name_same_domain_not_flagged() -> None:
+    ident = identity.Identity(
+        from_name="facturacion@banco.example.com",
+        from_address="soporte@banco.example.com",
+        from_domain="banco.example.com",
+        message_id="x@banco.example.com",
+        message_id_domain="banco.example.com",
+    )
+    assert identity.findings(ident) == []
+
+
+def test_display_name_no_email_not_flagged() -> None:
+    ident = identity.Identity(
+        from_name="Banco Example Seguridad",
+        from_address="soporte@banco.example.com",
+        from_domain="banco.example.com",
+        message_id="x@banco.example.com",
+        message_id_domain="banco.example.com",
+    )
+    assert identity.findings(ident) == []
+
+
+def test_display_name_impersonation_deduped() -> None:
+    ident = identity.Identity(
+        from_name="a@evil.test y b@evil.test",
+        from_address="user@good.test",
+        from_domain="good.test",
+        message_id="x@good.test",
+        message_id_domain="good.test",
+    )
+    found = identity.findings(ident)
+    assert [f.code for f in found] == ["HEADER_DISPLAY_NAME_IMPERSONATION"]

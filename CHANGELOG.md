@@ -1,6 +1,15 @@
 # Changelog
 
+## [0.3.0] - 2026-12-13
+
+### Added
+
+- Nuevo motivo `HEADER_DISPLAY_NAME_IMPERSONATION` (peso 30): el nombre visible de
+  `From` incluye una direccion o dominio distinto al remitente real, tecnica comun
+  de phishing para hacerse pasar por otra marca.
+
 ## [0.2.0] - 2026-12-13
+
 
 ### Added
 

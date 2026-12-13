@@ -74,6 +74,12 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
     ("attachment-mime-mismatch.eml", "sospechoso", [("ATTACHMENT_MIME_MISMATCH", 20)], 0),
     ("link-shortener.eml", "sospechoso", [("LINK_SHORTENER", 20)], 0),
     ("link-mailto-suspicious.eml", "sospechoso", [("LINK_MAILTO_SUSPICIOUS", 20)], 0),
+    (
+        "display-name-impersonation.eml",
+        "sospechoso",
+        [("HEADER_DISPLAY_NAME_IMPERSONATION", 30)],
+        0,
+    ),
 ]
 
 

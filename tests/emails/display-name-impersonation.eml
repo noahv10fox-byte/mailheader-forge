@@ -1,0 +1,27 @@
+Return-Path: <facturacion@pagos-seguros.test>
+Received: from mx-out.pagos-seguros.test (mx-out.pagos-seguros.test [192.0.2.60])
+	by mx.example.net (Postfix) with ESMTPS id 88AA1
+	for <cliente@example.net>; Tue, 01 Dec 2026 08:10:10 +0000
+Received: from compose.pagos-seguros.test (compose.pagos-seguros.test [192.0.2.60])
+	by mx-out.pagos-seguros.test (Postfix) with ESMTP id 77BB2
+	for <cliente@example.net>; Tue, 01 Dec 2026 08:10:05 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=pagos-seguros.test;
+	dkim=pass header.d=pagos-seguros.test;
+	dmarc=pass header.from=pagos-seguros.test
+DKIM-Signature: v=1; a=rsa-sha256; d=pagos-seguros.test; s=sel1; h=from:to:subject;
+	bh=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo=; b=ZGVmNDU2Z2hpNzg5MA==
+From: "soporte@banco.example.com" <facturacion@pagos-seguros.test>
+To: Cliente <cliente@example.net>
+Reply-To: <facturacion@pagos-seguros.test>
+Subject: Aviso de cuenta
+Date: Tue, 01 Dec 2026 08:10:00 +0000
+Message-ID: <aviso-1001@pagos-seguros.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hola,
+
+Este es un aviso de cuenta.
+
+Saludos.
