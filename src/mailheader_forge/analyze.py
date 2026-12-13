@@ -39,6 +39,7 @@ def analyze_bytes(
         *received.findings(hops),
         *attachments.findings(atts),
         *links.findings(found_links, ident.from_domain),
+        *links.mailto_findings(message, ident.from_domain),
         *header_findings(message, data),
     ]
     score = sum(finding.weight for finding in findings)

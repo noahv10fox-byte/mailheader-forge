@@ -6,7 +6,7 @@ import ipaddress
 import re
 from email.message import Message
 from typing import Final, NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .domains import (
     base_domain,
@@ -21,6 +21,35 @@ _SCHEME_RE: Final = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 _HOSTLIKE_RE: Final = re.compile(r"^[\w-]+(\.[\w-]+)+", re.IGNORECASE)
 _TRAILING: Final = ").,;:!?'\"»”"
 MAX_LINKS: Final = 200
+
+SHORTENER_DOMAINS: Final[frozenset[str]] = frozenset(
+    {
+        "bit.ly",
+        "tinyurl.com",
+        "t.co",
+        "goo.gl",
+        "ow.ly",
+        "is.gd",
+        "buff.ly",
+        "cutt.ly",
+        "rebrand.ly",
+        "shorturl.at",
+    }
+)
+
+MAILTO_SUSPICIOUS_TERMS: Final[frozenset[str]] = frozenset(
+    {
+        "urgent",
+        "verify",
+        "password",
+        "invoice",
+        "payment",
+        "account",
+        "security",
+        "reset",
+        "confirm",
+    }
+)
 
 
 class _HostInfo(NamedTuple):
@@ -149,6 +178,12 @@ def _check(link: Link, official: str) -> Finding | None:
             ),
             detail=link.url,
         )
+    if base_domain(link.host) in SHORTENER_DOMAINS:
+        return Finding(
+            code="LINK_SHORTENER",
+            message=f"El enlace usa el acortador {link.host}, que oculta el destino real.",
+            detail=link.url,
+        )
     if link.is_ip:
         return Finding(
             code="LINK_IP_ADDRESS",
@@ -182,3 +217,49 @@ def _check(link: Link, official: str) -> Finding | None:
             detail=link.url,
         )
     return None
+
+
+def _body_text(msg: Message) -> str:
+    chunks: list[str] = []
+    for part in msg.walk():
+        if part.get_content_maintype() != "text":
+            continue
+        payload = part.get_payload(decode=True)
+        if not isinstance(payload, bytes):
+            continue
+        charset = part.get_content_charset() or "utf-8"
+        try:
+            chunks.append(payload.decode(charset, errors="replace"))
+        except LookupError:
+            chunks.append(payload.decode("utf-8", errors="replace"))
+    return "\n".join(chunks)
+
+
+def mailto_findings(msg: Message, official_domain: str) -> list[Finding]:
+    """Motivos por enlaces mailto: con asunto sospechoso."""
+    result: list[Finding] = []
+    seen: set[str] = set()
+    for url in re.findall(r"mailto:[^\s\"'<>]+", _body_text(msg), re.IGNORECASE):
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            continue
+        subject = parse_qs(parts.query).get("subject", [""])[0]
+        if not subject:
+            continue
+        decoded = unquote(subject)
+        lowered = decoded.lower()
+        if not ("%" in subject or any(term in lowered for term in MAILTO_SUSPICIOUS_TERMS)):
+            continue
+        key = decoded.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(
+            Finding(
+                code="LINK_MAILTO_SUSPICIOUS",
+                message=f"El enlace mailto: lleva un asunto sospechoso: {decoded}.",
+                detail=url,
+            )
+        )
+    return result

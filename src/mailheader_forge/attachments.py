@@ -181,6 +181,43 @@ def has_double_extension(name: str) -> bool:
     return parts[-1] in DANGEROUS_EXTENSIONS and parts[-2] in DOCUMENT_EXTENSIONS
 
 
+MIME_EXTENSION_MAP: Final[dict[str, frozenset[str]]] = {
+    "application/pdf": frozenset({"pdf"}),
+    "application/zip": frozenset({"zip"}),
+    "application/x-zip-compressed": frozenset({"zip"}),
+    "application/json": frozenset({"json"}),
+    "application/xml": frozenset({"xml"}),
+    "text/plain": frozenset({"txt"}),
+    "text/html": frozenset({"html", "htm"}),
+    "text/csv": frozenset({"csv"}),
+    "image/png": frozenset({"png"}),
+    "image/jpeg": frozenset({"jpg", "jpeg"}),
+    "image/gif": frozenset({"gif"}),
+    "application/msword": frozenset({"doc"}),
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": frozenset({"docx"}),
+    "application/vnd.ms-excel": frozenset({"xls"}),
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": frozenset({"xlsx"}),
+}
+
+
+def mime_mismatch(filename: str, content_type: str) -> bool:
+    """El tipo MIME declarado no encaja con la extension real."""
+    extension = extension_of(filename)
+    declared = content_type.split(";", 1)[0].strip().lower()
+    if not extension or not declared:
+        return False
+    if declared in MIME_EXTENSION_MAP:
+        return extension not in MIME_EXTENSION_MAP[declared]
+    dangerous = extension in DANGEROUS_EXTENSIONS
+    allowed = declared in {
+        "application/octet-stream",
+        "application/x-msdownload",
+        "application/x-msdos-program",
+        "application/x-dosexec",
+    }
+    return dangerous and not allowed
+
+
 def findings(attachments: tuple[Attachment, ...]) -> list[Finding]:
     """Motivos por adjuntos."""
     result: list[Finding] = []
@@ -227,6 +264,18 @@ def findings(attachments: tuple[Attachment, ...]) -> list[Finding]:
                         "soportado o archivo roto."
                     ),
                     detail=attachment.filename,
+                )
+            )
+        if mime_mismatch(attachment.filename, attachment.content_type):
+            result.append(
+                Finding(
+                    code="ATTACHMENT_MIME_MISMATCH",
+                    message=(
+                        f"El adjunto {attachment.filename} declara "
+                        f"{attachment.content_type} pero su extension es "
+                        f".{extension_of(attachment.filename)}."
+                    ),
+                    detail=f"{attachment.content_type} != .{extension_of(attachment.filename)}",
                 )
             )
     return result

@@ -28,6 +28,41 @@ def findings(msg: Message, raw: bytes) -> list[Finding]:
             )
         )
 
+    subjects = [
+        str(value).strip() for value in (msg.get_all("Subject") or []) if str(value).strip()
+    ]
+    if len(subjects) > 1:
+        result.append(
+            Finding(
+                code="HEADER_DUPLICATE_SUBJECT",
+                message=f"Hay {len(subjects)} cabeceras Subject.",
+                detail=" | ".join(subjects[:3]),
+            )
+        )
+
+    from_address = ""
+    for value in msg.get_all("From") or []:
+        _, address = parseaddr(str(value))
+        if address.strip():
+            from_address = address.strip().lower()
+            break
+    sender_address = ""
+    sender_raw = msg.get("Sender")
+    if isinstance(sender_raw, str):
+        _, sender_address = parseaddr(sender_raw)
+        sender_address = sender_address.strip().lower()
+    if from_address and sender_address and from_address != sender_address:
+        result.append(
+            Finding(
+                code="HEADER_FROM_SENDER_MISMATCH",
+                message=(
+                    f"From es {from_address} y Sender es {sender_address}: el remitente "
+                    "declarado no coincide."
+                ),
+                detail=f"{from_address} != {sender_address}",
+            )
+        )
+
     identifiers = {value.strip() for value in msg.get_all("Message-ID") or [] if value.strip()}
     if len(identifiers) > 1:
         result.append(

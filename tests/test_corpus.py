@@ -61,6 +61,7 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         [
             ("ATTACHMENT_DANGEROUS", 45),
             ("ATTACHMENT_DOUBLE_EXTENSION", 40),
+            ("ATTACHMENT_MIME_MISMATCH", 20),
         ],
         1,
     ),
@@ -68,6 +69,11 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
     ("link-userinfo.eml", "sospechoso", [("LINK_USERINFO_DECEPTION", 35)], 0),
     ("link-ip.eml", "sospechoso", [("LINK_IP_ADDRESS", 20)], 0),
     ("headers-only.eml", "limpio", [], 0),
+    ("header-duplicate-subject.eml", "sospechoso", [("HEADER_DUPLICATE_SUBJECT", 20)], 0),
+    ("header-from-sender-mismatch.eml", "sospechoso", [("HEADER_FROM_SENDER_MISMATCH", 20)], 0),
+    ("attachment-mime-mismatch.eml", "sospechoso", [("ATTACHMENT_MIME_MISMATCH", 20)], 0),
+    ("link-shortener.eml", "sospechoso", [("LINK_SHORTENER", 20)], 0),
+    ("link-mailto-suspicious.eml", "sospechoso", [("LINK_MAILTO_SUSPICIOUS", 20)], 0),
 ]
 
 

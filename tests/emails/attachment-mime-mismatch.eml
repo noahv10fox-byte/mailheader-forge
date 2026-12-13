@@ -1,0 +1,33 @@
+Return-Path: <compras@example.com>
+Received: from mail-out.example.com (mail-out.example.com [192.0.2.5])
+	by mx.example.net (Postfix) with ESMTPS id 4F2A1B
+	for <cliente@example.net>; Mon, 30 Nov 2026 09:12:05 +0000
+Received: from portal.example.com (portal.example.com [192.0.2.5])
+	by mail-out.example.com (Postfix) with ESMTP id 1188AF
+	for <cliente@example.net>; Mon, 30 Nov 2026 09:12:01 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+From: Compras Example <compras@example.com>
+To: Cliente <cliente@example.net>
+Reply-To: Compras Example <compras@example.com>
+Subject: Adjunto importante
+Date: Mon, 30 Nov 2026 09:12:00 +0000
+Message-ID: <mime.20261130@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: text/plain; charset="utf-8"
+
+Hola, revisa el adjunto.
+
+--BOUNDARY
+Content-Type: application/pdf; name="report.txt"
+Content-Disposition: attachment; filename="report.txt"
+Content-Transfer-Encoding: base64
+
+TVqQAAAAAAAAAAAAAAA=
+
+--BOUNDARY--

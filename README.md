@@ -263,6 +263,8 @@ Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fil
 | `HEADER_MESSAGE_ID_MALFORMED` | 15 | `Message-ID` existe pero no lleva dominio. |
 | `HEADER_MESSAGE_ID_MISSING` | 10 | No hay `Message-ID`. |
 | `HEADER_DUPLICATE_FROM` | 20 | Dos cabeceras `From` con direcciones distintas. |
+| `HEADER_DUPLICATE_SUBJECT` | 20 | Dos cabeceras `Subject` en el mismo mensaje. |
+| `HEADER_FROM_SENDER_MISMATCH` | 20 | `From` y `Sender` declaran direcciones distintas. |
 | `HEADER_DUPLICATE_MESSAGE_ID` | 15 | Dos `Message-ID` distintos en el mismo mensaje. |
 | `HEADER_MALFORMED` | 10 | Lineas sin `:`, nombres invalidos, continuacion suelta o `From` vacio. |
 | `RECEIVED_NONE` | 25 | No hay ninguna cabecera `Received`: no se puede seguir el origen. |
@@ -273,12 +275,15 @@ Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fil
 | `ATTACHMENT_DANGEROUS` | 45 | Adjunto con extension peligrosa (`.exe`, `.scr`, `.js`, `.lnk`, `.iso`, `.vbs`, ...). |
 | `ATTACHMENT_ARCHIVE_DANGEROUS` | 45 | Un ZIP o TAR contiene un fichero con extension peligrosa. |
 | `ATTACHMENT_DOUBLE_EXTENSION` | 40 | Extension de documento y despues peligrosa: `factura.pdf.exe`. |
+| `ATTACHMENT_MIME_MISMATCH` | 20 | El tipo MIME declarado no coincide con la extension real del adjunto. |
 | `ATTACHMENT_UNREADABLE_ARCHIVE` | 15 | El adjunto es un comprimido que no se puede abrir (`.rar`, `.7z`, `.gz`, ...): es un aviso, solo no cambia el veredicto. |
 | `LINK_HOMOGLYPH` | 40 | Un enlace imita el dominio de `From` con digitos o letras parecidas (`examp1e.com`). |
 | `LINK_TYPOSQUAT` | 35 | Un enlace esta a distancia de edicion 1 o 2 del dominio de `From` (`exampel.com`). |
 | `LINK_DECEPTIVE_SUBDOMAIN` | 35 | Un enlace pone el dominio oficial como subdominio de otro (`example.com.evil.net`). |
 | `LINK_USERINFO_DECEPTION` | 35 | Un enlace lleva un dominio delante de la arroba (`http://example.com@malo.tld/`): el host real es el de despues. |
 | `LINK_IP_ADDRESS` | 20 | Un enlace usa una IP en vez de un dominio, asi que no se compara con `From`. |
+| `LINK_SHORTENER` | 20 | Un enlace usa un acortador conocido (bit.ly, tinyurl, t.co, ...) que oculta el destino real. |
+| `LINK_MAILTO_SUSPICIOUS` | 20 | Un enlace `mailto:` lleva un asunto sospechoso. |
 
 El dominio oficial es el dominio de `From`. Se comparan dominios registrables: una diferencia de
 subdominio no cuenta. En los enlaces, `host` es el host real (lo de despues de la arroba) y
@@ -351,6 +356,14 @@ Si la rama del `if` no se ejecuta en ningun test, la cobertura baja: pon un caso
   raro puede salir `sospechoso`.
 - Un fichero con bytes NUL se rechaza como binario (exit 2). El tope por `.eml` es de 40 MB.
 - No se comprueban caducidad, alineacion real de DMARC ni la cadena de confianza del certificado.
+
+## Publicar una version
+
+1. Actualiza la version en `pyproject.toml`, `src/mailheader_forge/__init__.py`, `README.md` y
+   `CHANGELOG.md`.
+2. Haz commit y push a `main`.
+3. Crea y empuja un tag `vX.Y.Z`. El workflow `Release` comprueba la version, construye el wheel y
+   el sdist y los adjunta a la release de GitHub.
 
 ## Desarrollo
 

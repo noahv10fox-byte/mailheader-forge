@@ -160,7 +160,8 @@ def _attachments(report: Report) -> str:
     parts = [f"{item.filename} ({_size(item.size)})" for item in report.attachments[:3]]
     if len(report.attachments) > 3:
         parts.append(f"y {len(report.attachments) - 3} mas")
-    return f"{len(report.attachments)}: " + ", ".join(parts)
+    total = sum(item.size for item in report.attachments)
+    return f"{len(report.attachments)}: " + ", ".join(parts) + f"; total {_size(total)}"
 
 
 def _links(report: Report) -> str:
