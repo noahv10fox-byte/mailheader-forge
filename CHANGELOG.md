@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- `AUTH_DKIM_DOMAIN_MISMATCH`: avisa cuando DKIM pasa para un dominio
+  (`header.d`) distinto del dominio de `From`.
+- `AuthStatus` incluye ahora `dkim_domain`.
+
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

@@ -43,6 +43,7 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         [
             ("AUTH_SPF_FAIL", 35),
             ("AUTH_DMARC_FAIL", 45),
+            ("AUTH_DKIM_DOMAIN_MISMATCH", 15),
             ("HEADER_RETURN_PATH_MISMATCH", 20),
             ("ATTACHMENT_DANGEROUS", 45),
             ("ATTACHMENT_DOUBLE_EXTENSION", 40),
@@ -171,7 +172,7 @@ def test_text_output_malicious(capsys: pytest.CaptureFixture[str]) -> None:
     captured = capsys.readouterr()
 
     assert code == 1
-    assert "Veredicto: malicioso (220 puntos" in captured.out
+    assert "Veredicto: malicioso (235 puntos" in captured.out
     for code_name in (
         "AUTH_SPF_FAIL",
         "AUTH_DMARC_FAIL",

@@ -48,6 +48,7 @@ def collect(msg: Message) -> AuthStatus:
     """
     found: dict[str, str] = {}
     spf_domain = ""
+    dkim_domain = ""
     sources: list[str] = []
 
     for value in msg.get_all("Authentication-Results") or []:
@@ -58,6 +59,10 @@ def collect(msg: Message) -> AuthStatus:
             match = re.search(r"smtp\.mailfrom=([^;\s]+)", str(value), re.IGNORECASE)
             if match:
                 spf_domain = match.group(1).strip().strip("<>").strip()
+        if not dkim_domain:
+            match = re.search(r"header\.d=([^;\s]+)", str(value), re.IGNORECASE)
+            if match:
+                dkim_domain = match.group(1).strip().strip("<>").strip()
 
     received_spf = header_text(msg, "Received-SPF")
     if received_spf:
@@ -70,11 +75,19 @@ def collect(msg: Message) -> AuthStatus:
             if match:
                 spf_domain = match.group(1).strip().strip("<>").strip()
 
+    if not dkim_domain:
+        signature = header_text(msg, "DKIM-Signature")
+        if signature:
+            match = re.search(r"(?:^|;)\s*d=([^;\s]+)", signature, re.IGNORECASE)
+            if match:
+                dkim_domain = match.group(1).strip().strip("<>").strip()
+
     return AuthStatus(
         spf=found.get("spf", "missing"),
         dkim=found.get("dkim", "missing"),
         dmarc=found.get("dmarc", "missing"),
         spf_domain=spf_domain,
+        dkim_domain=dkim_domain,
         sources=tuple(dict.fromkeys(sources)),
     )
 
@@ -141,6 +154,23 @@ def findings(status: AuthStatus, identity: object = None) -> list[Finding]:
                     f"SPF pasa para {status.spf_domain} pero Return-Path es "
                     f"{getattr(identity, 'return_path_domain', '')}: el dominio del "
                     "remitente visible y el del sobre no cuadran."
+                ),
+            )
+        )
+    if (
+        status.dkim == "pass"
+        and status.dkim_domain
+        and identity is not None
+        and getattr(identity, "from_domain", "")
+        and base_domain(status.dkim_domain) != base_domain(getattr(identity, "from_domain", ""))
+    ):
+        result.append(
+            Finding(
+                code="AUTH_DKIM_DOMAIN_MISMATCH",
+                message=(
+                    f"DKIM firma para {status.dkim_domain} pero From es "
+                    f"{getattr(identity, 'from_domain', '')}: el dominio firmante y el "
+                    "remitente visible no cuadran."
                 ),
             )
         )
