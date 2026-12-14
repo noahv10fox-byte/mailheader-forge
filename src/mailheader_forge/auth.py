@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from email.message import Message
 from typing import Final
 
+from .domains import base_domain
 from .model import AuthStatus, Finding
 from .parse import header_text
 
@@ -45,12 +47,17 @@ def collect(msg: Message) -> AuthStatus:
     receptor que la escribio considero autoritativa.
     """
     found: dict[str, str] = {}
+    spf_domain = ""
     sources: list[str] = []
 
     for value in msg.get_all("Authentication-Results") or []:
         sources.append("Authentication-Results")
         for method, result in _parse_authentication_results(str(value)):
             found.setdefault(method, result)
+        if not spf_domain:
+            match = re.search(r"smtp\.mailfrom=([^;\s]+)", str(value), re.IGNORECASE)
+            if match:
+                spf_domain = match.group(1).strip().strip("<>").strip()
 
     received_spf = header_text(msg, "Received-SPF")
     if received_spf:
@@ -58,11 +65,16 @@ def collect(msg: Message) -> AuthStatus:
         result = _first_token(received_spf)
         if result:
             found.setdefault("spf", result)
+        if not spf_domain:
+            match = re.search(r"smtp\.mailfrom=([^;\s]+)", received_spf, re.IGNORECASE)
+            if match:
+                spf_domain = match.group(1).strip().strip("<>").strip()
 
     return AuthStatus(
         spf=found.get("spf", "missing"),
         dkim=found.get("dkim", "missing"),
         dmarc=found.get("dmarc", "missing"),
+        spf_domain=spf_domain,
         sources=tuple(dict.fromkeys(sources)),
     )
 
@@ -95,7 +107,7 @@ def _first_token(value: str) -> str:
     return value.strip().lower()
 
 
-def findings(status: AuthStatus) -> list[Finding]:
+def findings(status: AuthStatus, identity: object = None) -> list[Finding]:
     """Un motivo por cada metodo que no da ``pass``."""
     result: list[Finding] = []
     for method, value in (
@@ -112,6 +124,24 @@ def findings(status: AuthStatus) -> list[Finding]:
             Finding(
                 code=f"AUTH_{method}_{value.upper()}",
                 message=f"{method}: {description} ({value}).",
+            )
+        )
+    if (
+        status.spf == "pass"
+        and status.spf_domain
+        and identity is not None
+        and getattr(identity, "return_path_domain", "")
+        and base_domain(status.spf_domain)
+        != base_domain(getattr(identity, "return_path_domain", ""))
+    ):
+        result.append(
+            Finding(
+                code="AUTH_SPF_DOMAIN_MISMATCH",
+                message=(
+                    f"SPF pasa para {status.spf_domain} pero Return-Path es "
+                    f"{getattr(identity, 'return_path_domain', '')}: el dominio del "
+                    "remitente visible y el del sobre no cuadran."
+                ),
             )
         )
     return result

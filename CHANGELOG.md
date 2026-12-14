@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-12-14
+
+### Added
+- `AUTH_SPF_DOMAIN_MISMATCH`: SPF pasa para un dominio distinto del Return-Path.
+
 ## [0.4.0] - 2026-12-13
 
 ### Changed

@@ -34,7 +34,7 @@ def analyze_bytes(
     found_links = links.collect(message)
 
     findings: list[Finding] = [
-        *auth.findings(status),
+        *auth.findings(status, ident),
         *identity.findings(ident),
         *received.findings(hops),
         *attachments.findings(atts),
