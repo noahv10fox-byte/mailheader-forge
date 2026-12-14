@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-14
+
+### Added
+- `AUTH_DMARC_DOMAIN_MISMATCH`: DMARC declara un `header.from` distinto del dominio de `From`.
+- `dmarc_domain` en el estado de autenticacion.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

@@ -81,6 +81,12 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         [("HEADER_DISPLAY_NAME_IMPERSONATION", 30)],
         0,
     ),
+    (
+        "dmarc-domain-mismatch.eml",
+        "limpio",
+        [("AUTH_DMARC_DOMAIN_MISMATCH", 15)],
+        0,
+    ),
 ]
 
 

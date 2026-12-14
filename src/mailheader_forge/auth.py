@@ -49,6 +49,7 @@ def collect(msg: Message) -> AuthStatus:
     found: dict[str, str] = {}
     spf_domain = ""
     dkim_domain = ""
+    dmarc_domain = ""
     sources: list[str] = []
 
     for value in msg.get_all("Authentication-Results") or []:
@@ -63,6 +64,11 @@ def collect(msg: Message) -> AuthStatus:
             match = re.search(r"header\.d=([^;\s]+)", str(value), re.IGNORECASE)
             if match:
                 dkim_domain = match.group(1).strip().strip("<>").strip()
+
+        if not dmarc_domain:
+            match = re.search(r"header\.from=([^;\s]+)", str(value), re.IGNORECASE)
+            if match:
+                dmarc_domain = match.group(1).strip().strip("<>").strip()
 
     received_spf = header_text(msg, "Received-SPF")
     if received_spf:
@@ -88,6 +94,7 @@ def collect(msg: Message) -> AuthStatus:
         dmarc=found.get("dmarc", "missing"),
         spf_domain=spf_domain,
         dkim_domain=dkim_domain,
+        dmarc_domain=dmarc_domain,
         sources=tuple(dict.fromkeys(sources)),
     )
 
@@ -171,6 +178,22 @@ def findings(status: AuthStatus, identity: object = None) -> list[Finding]:
                     f"DKIM firma para {status.dkim_domain} pero From es "
                     f"{getattr(identity, 'from_domain', '')}: el dominio firmante y el "
                     "remitente visible no cuadran."
+                ),
+            )
+        )
+    if (
+        status.dmarc_domain
+        and identity is not None
+        and getattr(identity, "from_domain", "")
+        and base_domain(status.dmarc_domain) != base_domain(getattr(identity, "from_domain", ""))
+    ):
+        result.append(
+            Finding(
+                code="AUTH_DMARC_DOMAIN_MISMATCH",
+                message=(
+                    f"DMARC declara {status.dmarc_domain} pero From es "
+                    f"{getattr(identity, 'from_domain', '')}: el dominio de la "
+                    "politica y el remitente visible no cuadran."
                 ),
             )
         )
