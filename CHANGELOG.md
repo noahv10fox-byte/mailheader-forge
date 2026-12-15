@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.0] - 2026-12-15
+
+### Added
+- `AUTH_DMARC_ALIGNMENT_FAIL`: DMARC pasa pero ni SPF ni DKIM se alinean con el dominio de From.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

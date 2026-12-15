@@ -88,6 +88,12 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         0,
     ),
     (
+        "dmarc-alignment-fail.eml",
+        "sospechoso",
+        [("AUTH_DMARC_ALIGNMENT_FAIL", 20), ("HEADER_RETURN_PATH_MISMATCH", 20)],
+        0,
+    ),
+    (
         "received-missing-by.eml",
         "limpio",
         [("RECEIVED_MISSING_BY", 15)],

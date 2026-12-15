@@ -197,4 +197,31 @@ def findings(status: AuthStatus, identity: object = None) -> list[Finding]:
                 ),
             )
         )
+    from_domain = str(getattr(identity, "from_domain", "")) if identity is not None else ""
+    if status.dmarc == "pass" and from_domain and (status.spf_domain or status.dkim_domain):
+        official = base_domain(from_domain)
+        spf_aligned = (
+            status.spf == "pass"
+            and bool(status.spf_domain)
+            and base_domain(status.spf_domain) == official
+        )
+        dkim_aligned = (
+            status.dkim == "pass"
+            and bool(status.dkim_domain)
+            and base_domain(status.dkim_domain) == official
+        )
+        if not spf_aligned and not dkim_aligned:
+            result.append(
+                Finding(
+                    code="AUTH_DMARC_ALIGNMENT_FAIL",
+                    message=(
+                        "DMARC pasa pero ni SPF ni DKIM se alinean con From: "
+                        "el resultado declarado no cuadra con el remitente visible."
+                    ),
+                    detail=(
+                        f"spf={status.spf_domain or '-'}; dkim={status.dkim_domain or '-'}; "
+                        f"from={from_domain}"
+                    ),
+                )
+            )
     return result

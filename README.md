@@ -75,7 +75,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/clean.eml
-mailheader-forge 0.8.0
+mailheader-forge 0.9.0
 Archivo: tests/emails/clean.eml
 Veredicto: limpio (0 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -96,7 +96,7 @@ Salida JSON (`--format json`):
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "file": "tests/emails/clean.eml",
   "verdict": "limpio",
   "score": 0,
@@ -167,7 +167,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/malicious-combo.eml
-mailheader-forge 0.8.0
+mailheader-forge 0.9.0
 Archivo: tests/emails/malicious-combo.eml
 Veredicto: malicioso (220 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -195,7 +195,7 @@ Salida JSON (recortada a los campos que cambian; el resto es igual que en el eje
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "file": "tests/emails/malicious-combo.eml",
   "verdict": "malicioso",
   "score": 220,
@@ -248,6 +248,7 @@ Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fil
 | `AUTH_SPF_DOMAIN_MISMATCH` | 15 | SPF pasa para un dominio distinto del Return-Path. |
 | `AUTH_DKIM_DOMAIN_MISMATCH` | 15 | DKIM pasa para un dominio (header.d) distinto del dominio de From. |
 | `AUTH_DMARC_DOMAIN_MISMATCH` | 15 | DMARC declara un `header.from` distinto del dominio de From. |
+| `AUTH_DMARC_ALIGNMENT_FAIL` | 20 | DMARC pasa pero ni SPF ni DKIM se alinean con el dominio de From. |
 | `AUTH_DKIM_FAIL` | 25 | `dkim=fail`: la firma del mensaje no verifica. |
 | `AUTH_DKIM_PERMERROR` | 15 | La firma no se puede comprobar por un error de configuracion. |
 | `AUTH_DKIM_NONE` | 10 | El mensaje no va firmado con DKIM. |

@@ -7,6 +7,7 @@ import pytest
 from mailheader_forge import (
     analyze,
     attachments,
+    auth,
     domains,
     headers,
     identity,
@@ -398,3 +399,37 @@ def test_display_name_impersonation_deduped() -> None:
     )
     found = identity.findings(ident)
     assert [f.code for f in found] == ["HEADER_DISPLAY_NAME_IMPERSONATION"]
+
+
+def test_auth_dmarc_alignment_fail() -> None:
+    from mailheader_forge.model import AuthStatus, Identity
+
+    status = AuthStatus(
+        spf="pass",
+        dkim="pass",
+        dmarc="pass",
+        spf_domain="mailer.example.net",
+        dkim_domain="",
+        dmarc_domain="example.com",
+    )
+    ident = Identity(from_domain="example.com")
+    codes = [finding.code for finding in auth.findings(status, ident)]
+    assert codes == ["AUTH_DMARC_ALIGNMENT_FAIL"]
+    assert auth.findings(status, ident)[0].detail == (
+        "spf=mailer.example.net; dkim=-; from=example.com"
+    )
+
+
+def test_auth_dmarc_alignment_ok_when_spf_aligns() -> None:
+    from mailheader_forge.model import AuthStatus, Identity
+
+    status = AuthStatus(
+        spf="pass",
+        dkim="pass",
+        dmarc="pass",
+        spf_domain="example.com",
+        dkim_domain="",
+        dmarc_domain="example.com",
+    )
+    ident = Identity(from_domain="example.com")
+    assert auth.findings(status, ident) == []
