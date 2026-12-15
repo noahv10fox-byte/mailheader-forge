@@ -75,7 +75,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/clean.eml
-mailheader-forge 0.7.0
+mailheader-forge 0.8.0
 Archivo: tests/emails/clean.eml
 Veredicto: limpio (0 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -96,7 +96,7 @@ Salida JSON (`--format json`):
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "file": "tests/emails/clean.eml",
   "verdict": "limpio",
   "score": 0,
@@ -167,7 +167,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/malicious-combo.eml
-mailheader-forge 0.7.0
+mailheader-forge 0.8.0
 Archivo: tests/emails/malicious-combo.eml
 Veredicto: malicioso (220 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -195,7 +195,7 @@ Salida JSON (recortada a los campos que cambian; el resto es igual que en el eje
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "file": "tests/emails/malicious-combo.eml",
   "verdict": "malicioso",
   "score": 220,
@@ -273,6 +273,7 @@ Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fil
 | `HEADER_MALFORMED` | 10 | Lineas sin `:`, nombres invalidos, continuacion suelta, cabecera sin valor, linea plegada que parece cabecera o `From` vacio. |
 | `RECEIVED_NONE` | 25 | No hay ninguna cabecera `Received`: no se puede seguir el origen. |
 | `RECEIVED_MISSING_ORIGIN` | 20 | El salto mas antiguo no dice de que host vino el mensaje. |
+| `RECEIVED_MISSING_BY` | 15 | Un salto `Received` no dice que host lo recibio. |
 | `RECEIVED_DATE_ORDER` | 20 | Las fechas de `Received` van al reves (margen de 5 minutos). |
 | `RECEIVED_BAD_DATE` | 20 | Una fecha de `Received` no se puede leer (dia imposible, zona rara). |
 | `RECEIVED_CHAIN_MISMATCH` | 15 | El `by` de un salto no es el `from` del salto siguiente. |

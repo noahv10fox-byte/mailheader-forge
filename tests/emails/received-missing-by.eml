@@ -1,0 +1,9 @@
+Received: from a.example.com by ; Mon, 30 Nov 2026 10:00:00 +0000
+Authentication-Results: mx.example.net;
+	spf=pass smtp.mailfrom=example.com;
+	dkim=pass header.d=example.com;
+	dmarc=pass header.from=example.com
+From: a@example.com
+Subject: Prueba
+Message-ID: <prueba@example.com>
+Return-Path: <a@example.com>

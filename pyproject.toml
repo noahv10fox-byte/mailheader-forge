@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mailheader-forge"
-version = "0.7.0"
+version = "0.8.0"
 description = "Analiza correos .eml crudos sin red: SPF, DKIM y DMARC declarados, saltos Received, identidad, adjuntos y enlaces parecidos."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.0] - 2026-12-15
+
+### Added
+- `RECEIVED_MISSING_BY`: un salto `Received` sin host que lo recibio (`by`).
+
 ## [0.7.0] - 2026-12-14
 
 ### Added

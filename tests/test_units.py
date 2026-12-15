@@ -147,6 +147,14 @@ def test_received_missing_and_origin() -> None:
     hops = received.collect(parse.parse_message(data))
 
     assert [f.code for f in received.findings(hops)] == ["RECEIVED_MISSING_ORIGIN"]
+
+
+def test_received_missing_by() -> None:
+    data = b"Received: from a.example.com by ; Mon, 30 Nov 2026 10:00:00 +0000\r\n\r\n"
+    hops = received.collect(parse.parse_message(data))
+
+    assert hops[0].by_host is None
+    assert [f.code for f in received.findings(hops)] == ["RECEIVED_MISSING_BY"]
     assert received.normalize_host("Unknown") is None
     assert received.normalize_host("[192.0.2.1]") == "192.0.2.1"
     assert received.normalize_host("mail.example.com.") == "mail.example.com"

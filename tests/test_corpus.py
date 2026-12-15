@@ -87,6 +87,12 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         [("AUTH_DMARC_DOMAIN_MISMATCH", 15)],
         0,
     ),
+    (
+        "received-missing-by.eml",
+        "limpio",
+        [("RECEIVED_MISSING_BY", 15)],
+        0,
+    ),
 ]
 
 

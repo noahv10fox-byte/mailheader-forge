@@ -102,6 +102,16 @@ def findings(hops: tuple[Hop, ...]) -> list[Finding]:
             )
         )
 
+    missing_by = [f"#{hop.index}" for hop in chain if hop.by_host is None]
+    if missing_by:
+        result.append(
+            Finding(
+                code="RECEIVED_MISSING_BY",
+                message="Un salto Received no declara que host lo recibio.",
+                detail="Received " + ", ".join(missing_by) + " sin 'by'",
+            )
+        )
+
     broken: list[str] = []
     for older, newer in pairwise(chain):
         if older.by_host and newer.from_host and not _same_host(older.by_host, newer.from_host):
