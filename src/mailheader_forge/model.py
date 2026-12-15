@@ -33,6 +33,7 @@ WEIGHTS: Final[dict[str, int]] = {
     "AUTH_DKIM_DOMAIN_MISMATCH": 15,
     "AUTH_DMARC_DOMAIN_MISMATCH": 15,
     "AUTH_DMARC_ALIGNMENT_FAIL": 20,
+    "AUTH_CONFLICTING_RESULTS": 20,
     "AUTH_DKIM_FAIL": 25,
     "AUTH_DKIM_PERMERROR": 15,
     "AUTH_DKIM_NONE": 10,
@@ -143,6 +144,7 @@ class AuthStatus:
     dkim_domain: str = ""
     dmarc_domain: str = ""
     sources: tuple[str, ...] = ()
+    conflicts: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -153,6 +155,7 @@ class AuthStatus:
             "dkim_domain": self.dkim_domain,
             "dmarc_domain": self.dmarc_domain,
             "sources": list(self.sources),
+            "conflicts": list(self.conflicts),
         }
 
 

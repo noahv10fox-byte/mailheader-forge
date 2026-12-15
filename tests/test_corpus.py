@@ -99,6 +99,12 @@ CASES: list[tuple[str, str, list[tuple[str, int]], int]] = [
         [("RECEIVED_MISSING_BY", 15)],
         0,
     ),
+    (
+        "auth-conflicting-results.eml",
+        "sospechoso",
+        [("AUTH_CONFLICTING_RESULTS", 20)],
+        0,
+    ),
 ]
 
 

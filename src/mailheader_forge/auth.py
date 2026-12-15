@@ -47,6 +47,7 @@ def collect(msg: Message) -> AuthStatus:
     receptor que la escribio considero autoritativa.
     """
     found: dict[str, str] = {}
+    declared: dict[str, list[str]] = {}
     spf_domain = ""
     dkim_domain = ""
     dmarc_domain = ""
@@ -56,6 +57,7 @@ def collect(msg: Message) -> AuthStatus:
         sources.append("Authentication-Results")
         for method, result in _parse_authentication_results(str(value)):
             found.setdefault(method, result)
+            declared.setdefault(method, []).append(result)
         if not spf_domain:
             match = re.search(r"smtp\.mailfrom=([^;\s]+)", str(value), re.IGNORECASE)
             if match:
@@ -76,6 +78,7 @@ def collect(msg: Message) -> AuthStatus:
         result = _first_token(received_spf)
         if result:
             found.setdefault("spf", result)
+            declared.setdefault("spf", []).append(result)
         if not spf_domain:
             match = re.search(r"smtp\.mailfrom=([^;\s]+)", received_spf, re.IGNORECASE)
             if match:
@@ -88,6 +91,12 @@ def collect(msg: Message) -> AuthStatus:
             if match:
                 dkim_domain = match.group(1).strip().strip("<>").strip()
 
+    conflicts: list[str] = []
+    for method, label in (("spf", "SPF"), ("dkim", "DKIM"), ("dmarc", "DMARC")):
+        values = list(dict.fromkeys(declared.get(method, [])))
+        if len(values) > 1:
+            conflicts.append(f"{label}: " + ", ".join(values))
+
     return AuthStatus(
         spf=found.get("spf", "missing"),
         dkim=found.get("dkim", "missing"),
@@ -96,6 +105,7 @@ def collect(msg: Message) -> AuthStatus:
         dkim_domain=dkim_domain,
         dmarc_domain=dmarc_domain,
         sources=tuple(dict.fromkeys(sources)),
+        conflicts=tuple(conflicts),
     )
 
 
@@ -144,6 +154,18 @@ def findings(status: AuthStatus, identity: object = None) -> list[Finding]:
             Finding(
                 code=f"AUTH_{method}_{value.upper()}",
                 message=f"{method}: {description} ({value}).",
+            )
+        )
+    if status.conflicts:
+        result.append(
+            Finding(
+                code="AUTH_CONFLICTING_RESULTS",
+                message=(
+                    "Las cabeceras declaran resultados distintos para el mismo metodo: "
+                    + "; ".join(status.conflicts)
+                    + "."
+                ),
+                detail="; ".join(status.conflicts),
             )
         )
     if (

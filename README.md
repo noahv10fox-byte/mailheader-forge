@@ -75,7 +75,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/clean.eml
-mailheader-forge 0.9.0
+mailheader-forge 0.10.0
 Archivo: tests/emails/clean.eml
 Veredicto: limpio (0 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -96,7 +96,7 @@ Salida JSON (`--format json`):
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "file": "tests/emails/clean.eml",
   "verdict": "limpio",
   "score": 0,
@@ -110,7 +110,13 @@ Salida JSON (`--format json`):
     "spf": "pass",
     "dkim": "pass",
     "dmarc": "pass",
-    "sources": ["Authentication-Results"]
+    "spf_domain": "example.com",
+    "dkim_domain": "example.com",
+    "dmarc_domain": "example.com",
+    "sources": [
+      "Authentication-Results"
+    ],
+    "conflicts": []
   },
   "identity": {
     "from_name": "Compras Example",
@@ -167,7 +173,7 @@ Salida en texto:
 
 ```text
 $ mailheader-forge analyze tests/emails/malicious-combo.eml
-mailheader-forge 0.9.0
+mailheader-forge 0.10.0
 Archivo: tests/emails/malicious-combo.eml
 Veredicto: malicioso (220 puntos; sospechoso desde 20, malicioso desde 70)
 Falla desde: malicioso (exit 1)
@@ -195,14 +201,14 @@ Salida JSON (recortada a los campos que cambian; el resto es igual que en el eje
 {
   "schema_version": 1,
   "tool": "mailheader-forge",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "file": "tests/emails/malicious-combo.eml",
   "verdict": "malicioso",
   "score": 220,
   "exit_code": 1,
   "fail_from": "malicioso",
   "thresholds": {"suspicious": 20, "malicious": 70},
-  "authentication": {"spf": "fail", "dkim": "pass", "dmarc": "fail", "sources": ["Authentication-Results", "Received-SPF"]},
+  "authentication": {"spf": "fail", "dkim": "pass", "dmarc": "fail", "sources": ["Authentication-Results", "Received-SPF"], "conflicts": []},
   "identity": {
     "from_address": "cobros@example.com",
     "from_domain": "example.com",
@@ -232,6 +238,33 @@ Con `--format json` la salida completa incluye siempre todas las claves: `schema
 `tool`, `version`, `file`, `verdict`, `score`, `exit_code`, `fail_from`, `thresholds`,
 `authentication`, `identity`, `received`, `attachments`, `links` y `findings`.
 
+## Ejemplo: resultados de autenticacion contradictorios
+
+`tests/emails/auth-conflicting-results.eml` trae `spf=pass` en `Authentication-Results` y
+`Received-SPF: Fail` para el mismo mensaje:
+
+```text
+$ mailheader-forge analyze tests/emails/auth-conflicting-results.eml
+mailheader-forge 0.10.0
+Archivo: tests/emails/auth-conflicting-results.eml
+Veredicto: sospechoso (20 puntos; sospechoso desde 20, malicioso desde 70)
+Falla desde: malicioso (exit 1)
+Autenticacion: SPF=pass DKIM=pass DMARC=pass
+From: Compras Example <compras@example.com>
+Return-Path: compras@example.com
+Reply-To: compras@example.com
+Message-ID: 4412.20261130@example.com
+Saltos Received: 1
+Adjuntos: ninguno
+Enlaces: ninguno
+Motivos:
+  - AUTH_CONFLICTING_RESULTS (20 puntos, media): Las cabeceras declaran resultados distintos para el mismo metodo: SPF: pass, fail.
+    detalle: SPF: pass, fail
+```
+
+En el JSON, `authentication` mantiene el primer resultado (`"spf": "pass"`) y anade
+`"conflicts": ["SPF: pass, fail"]`. El motivo `AUTH_CONFLICTING_RESULTS` aparece en `findings`.
+
 ## Motivos, peso y significado
 
 Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fila es un motivo.
@@ -249,6 +282,7 @@ Los pesos se suman. `sospechoso` desde 20 puntos, `malicioso` desde 70. Cada fil
 | `AUTH_DKIM_DOMAIN_MISMATCH` | 15 | DKIM pasa para un dominio (header.d) distinto del dominio de From. |
 | `AUTH_DMARC_DOMAIN_MISMATCH` | 15 | DMARC declara un `header.from` distinto del dominio de From. |
 | `AUTH_DMARC_ALIGNMENT_FAIL` | 20 | DMARC pasa pero ni SPF ni DKIM se alinean con el dominio de From. |
+| `AUTH_CONFLICTING_RESULTS` | 20 | Dos cabeceras declaran resultados distintos para el mismo metodo (`spf=pass` frente a `Received-SPF: Fail`). |
 | `AUTH_DKIM_FAIL` | 25 | `dkim=fail`: la firma del mensaje no verifica. |
 | `AUTH_DKIM_PERMERROR` | 15 | La firma no se puede comprobar por un error de configuracion. |
 | `AUTH_DKIM_NONE` | 10 | El mensaje no va firmado con DKIM. |
@@ -356,6 +390,9 @@ Si la rama del `if` no se ejecuta en ningun test, la cobertura baja: pon un caso
   abren: se avisa con `ATTACHMENT_UNREADABLE_ARCHIVE` y no se inventa nada sobre su contenido.
 - El dominio registrable se aproxima con una lista corta de sufijos (`co.uk`, `com.au`, ...). Con
   otros sufijos de dos niveles puede tomar una parte de mas o de menos.
+- Si dos cabeceras dan resultados distintos para un mismo metodo (por ejemplo `Authentication-Results`
+  y `Received-SPF`), se avisa con `AUTH_CONFLICTING_RESULTS`; el primer resultado sigue siendo el
+  que se muestra como autoritativo.
 - La deteccion de homoglifos y typosquatting compara solo con el dominio de `From`. No conoce
   marcas: un enlace a otro dominio real distinto no se marca.
 - El veredicto es heuristica con pesos fijos, no una prueba. Un correo legitimo con un envio

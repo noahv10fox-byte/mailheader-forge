@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0] - 2026-12-15
+
+### Added
+- `AUTH_CONFLICTING_RESULTS`: dos cabeceras declaran resultados distintos para el mismo metodo
+  (por ejemplo `spf=pass` en `Authentication-Results` y `Received-SPF: Fail`). El estado de
+  autenticacion incluye ahora `conflicts`.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added
